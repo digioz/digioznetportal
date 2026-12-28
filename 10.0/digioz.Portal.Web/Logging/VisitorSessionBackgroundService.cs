@@ -27,7 +27,6 @@ namespace digioz.Portal.Web.Logging
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             var reader = _queue.Reader;
-            var buffer = new List<VisitorSession>(256);
 
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -35,24 +34,45 @@ namespace digioz.Portal.Web.Logging
                 {
                     if (!await reader.WaitToReadAsync(stoppingToken).ConfigureAwait(false)) break;
 
-                    buffer.Clear();
-                    while (buffer.Count < 256 && reader.TryRead(out var item))
-                        buffer.Add(item);
-
-                    if (buffer.Count == 0) continue;
-
-                    using var scope = _scopeFactory.CreateScope();
-                    scope.ServiceProvider.GetRequiredService<IVisitorSessionService>().UpsertRange(buffer);
+                    if (!SaveBatch())
+                        await Task.Delay(500, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
                     // shutdown
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to save visitor sessions");
-                    await Task.Delay(500, stoppingToken);
-                }
+            }
+        }
+
+        public override async Task StopAsync(CancellationToken cancellationToken)
+        {
+            // Stops the consumer loop first, so the queue has a single reader while it is drained
+            await base.StopAsync(cancellationToken);
+
+            // Stops at the first failure so that an unavailable database does not delay shutdown
+            while (!cancellationToken.IsCancellationRequested && _queue.Reader.Count > 0 && SaveBatch())
+            {
+            }
+        }
+
+        private bool SaveBatch()
+        {
+            var buffer = new List<VisitorSession>(256);
+            while (buffer.Count < 256 && _queue.Reader.TryRead(out var item))
+                buffer.Add(item);
+
+            if (buffer.Count == 0) return true;
+
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                scope.ServiceProvider.GetRequiredService<IVisitorSessionService>().UpsertRange(buffer);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to save visitor sessions");
+                return false;
             }
         }
     }

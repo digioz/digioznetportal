@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using digioz.Portal.Dal.Services.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using System.Linq;
 using System.Collections.Generic;
 using digioz.Portal.Bo;
@@ -19,21 +20,28 @@ namespace digioz.Portal.Web.Pages.Shared.Components.WhoIsOnlineMenu
         private readonly IVisitorInfoService _visitorInfoService;
         private readonly IProfileService _profileService;
         private readonly IMemoryCache _cache;
+        private readonly ILogger<WhoIsOnlineMenuViewComponent> _logger;
         private const string CacheKey = "WhoIsOnlineMenu";
+        private const string LastGoodCacheKey = "WhoIsOnlineMenu.LastGood";
         private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(1);
+        private static readonly TimeSpan FailureCacheDuration = TimeSpan.FromSeconds(30);
+        // Older results would no longer describe who is online
+        private static readonly TimeSpan LastGoodDuration = TimeSpan.FromMinutes(15);
         private static readonly SemaphoreSlim RefreshLock = new(1, 1);
 
         public WhoIsOnlineMenuViewComponent(IPluginService pluginService, 
                                             IVisitorSessionService visitorSessionService,
                                             IVisitorInfoService visitorInfoService,
                                             IProfileService profileService,
-                                            IMemoryCache cache)
+                                            IMemoryCache cache,
+                                            ILogger<WhoIsOnlineMenuViewComponent> logger)
         {
             _pluginService = pluginService;
             _visitorSessionService = visitorSessionService;
             _visitorInfoService = visitorInfoService;
             _profileService = profileService;
             _cache = cache;
+            _logger = logger;
         }
 
         public async Task<IViewComponentResult> InvokeAsync()
@@ -41,13 +49,12 @@ namespace digioz.Portal.Web.Pages.Shared.Components.WhoIsOnlineMenu
             if (!_cache.TryGetValue(CacheKey, out WhoIsOnlineViewModel? whoisOnline) || whoisOnline == null)
             {
                 // Only one request rebuilds an expired entry; the others wait for its result
-                await RefreshLock.WaitAsync();
+                await RefreshLock.WaitAsync(HttpContext.RequestAborted);
                 try
                 {
                     if (!_cache.TryGetValue(CacheKey, out whoisOnline) || whoisOnline == null)
                     {
-                        whoisOnline = BuildViewModel();
-                        _cache.Set(CacheKey, whoisOnline, CacheDuration);
+                        whoisOnline = Refresh();
                     }
                 }
                 finally
@@ -56,6 +63,26 @@ namespace digioz.Portal.Web.Pages.Shared.Components.WhoIsOnlineMenu
                 }
             }
             return View(whoisOnline);
+        }
+
+        private WhoIsOnlineViewModel Refresh()
+        {
+            try
+            {
+                var model = BuildViewModel();
+                _cache.Set(CacheKey, model, CacheDuration);
+                _cache.Set(LastGoodCacheKey, model, LastGoodDuration);
+                return model;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to refresh the Who Is Online widget");
+
+                // Cached so that waiting requests do not repeat the failing queries one after another
+                var fallback = _cache.Get<WhoIsOnlineViewModel>(LastGoodCacheKey) ?? new WhoIsOnlineViewModel();
+                _cache.Set(CacheKey, fallback, FailureCacheDuration);
+                return fallback;
+            }
         }
 
         private WhoIsOnlineViewModel BuildViewModel()
