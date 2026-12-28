@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using digioz.Portal.Bo;
 using digioz.Portal.Dal.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -34,32 +36,50 @@ namespace digioz.Portal.Dal.Services
                 .ToList();
         }
 
+        public List<VisitorInfo> GetDistinctAgentsSince(DateTime timestamp)
+        {
+            return _context.VisitorInfos
+                .Where(v => v.Timestamp >= timestamp && v.UserAgent != null)
+                .Select(v => new { v.IpAddress, v.UserAgent })
+                .Distinct()
+                .AsEnumerable()
+                .Select(v => new VisitorInfo { IpAddress = v.IpAddress, UserAgent = v.UserAgent })
+                .ToList();
+        }
+
         public List<VisitorInfo> GetLastN(int n, string sortOrder)
         {
             var query = _context.VisitorInfos.AsQueryable();
             if (sortOrder.ToLower() == "asc")
             {
-                query = query.OrderBy(v => v.Timestamp ?? System.DateTime.MinValue).ThenBy(v => v.Id);
+                query = query.OrderBy(v => v.Timestamp).ThenBy(v => v.Id);
             }
             else
             {
-                query = query.OrderByDescending(v => v.Timestamp ?? System.DateTime.MinValue).ThenByDescending(v => v.Id);
+                query = query.OrderByDescending(v => v.Timestamp).ThenByDescending(v => v.Id);
             }
             return query.Take(n).AsNoTracking().ToList();
         }
 
         public int CountAll() => _context.VisitorInfos.Count();
 
-        public int CountSearch(string term)
+        public int CountSearch(string term, DateTime? since = null)
         {
             if (string.IsNullOrWhiteSpace(term)) return CountAll();
+            return Matching(term, since).Count();
+        }
+
+        // LIKE '%term%' cannot use an index, so 'since' limits how many rows have to be examined
+        private IQueryable<VisitorInfo> Matching(string term, DateTime? since)
+        {
             var like = $"%{term.Trim()}%";
-            return _context.VisitorInfos
-                .Where(v => EF.Functions.Like(v.UserAgent, like)
+            var query = _context.VisitorInfos.AsQueryable();
+            if (since.HasValue)
+                query = query.Where(v => v.Timestamp >= since.Value);
+            return query.Where(v => EF.Functions.Like(v.UserAgent, like)
                        || EF.Functions.Like(v.Href, like)
-              || EF.Functions.Like(v.Referrer, like)
-             || EF.Functions.Like(v.IpAddress, like))
-                  .Count();
+                       || EF.Functions.Like(v.Referrer, like)
+                       || EF.Functions.Like(v.IpAddress, like));
         }
 
         public List<VisitorInfo> GetPaged(int page, int pageSize)
@@ -68,46 +88,41 @@ namespace digioz.Portal.Dal.Services
             if (pageSize < 1) pageSize = 10;
             var skip = (page - 1) * pageSize;
             return _context.VisitorInfos
-                          .OrderByDescending(v => v.Timestamp ?? System.DateTime.MinValue)
-                    .ThenByDescending(v => v.Id)
+                .OrderByDescending(v => v.Timestamp)
+                .ThenByDescending(v => v.Id)
                 .Skip(skip)
-           .Take(pageSize)
+                .Take(pageSize)
                 .AsNoTracking()
-                 .ToList();
+                .ToList();
         }
 
-        public List<VisitorInfo> SearchPaged(string term, int page, int pageSize)
+        public List<VisitorInfo> SearchPaged(string term, int page, int pageSize, DateTime? since = null)
         {
             if (page < 1) page = 1;
             if (pageSize < 1) pageSize = 10;
             var skip = (page - 1) * pageSize;
             if (string.IsNullOrWhiteSpace(term)) return GetPaged(page, pageSize);
-            var like = $"%{term.Trim()}%";
-            return _context.VisitorInfos
-              .Where(v => EF.Functions.Like(v.UserAgent, like)
-                    || EF.Functions.Like(v.Href, like)
-                   || EF.Functions.Like(v.Referrer, like)
-                    || EF.Functions.Like(v.IpAddress, like))
-                .OrderByDescending(v => v.Timestamp ?? System.DateTime.MinValue)
-                     .ThenByDescending(v => v.Id)
-                     .Skip(skip)
-                 .Take(pageSize)
-                        .AsNoTracking()
-              .ToList();
+            return Matching(term, since)
+                .OrderByDescending(v => v.Timestamp)
+                .ThenByDescending(v => v.Id)
+                .Skip(skip)
+                .Take(pageSize)
+                .AsNoTracking()
+                .ToList();
         }
 
         public Dictionary<DateTime, int> GetUniqueVisitorCountsByDate(DateTime startDate, DateTime endDate)
         {
             // Ensure we're comparing dates only (no time component)
             var start = startDate.Date;
-            var end = endDate.Date;
+            var endExclusive = endDate.Date.AddDays(1);
 
-            // Query database to get unique session counts per date
+            // Query database to get unique session counts per date.
+            // Range predicates on the raw column allow an index seek.
             var result = _context.VisitorInfos
-                .Where(v => v.Timestamp.HasValue &&
-               v.Timestamp.Value.Date >= start &&
-              v.Timestamp.Value.Date <= end &&
-               !string.IsNullOrEmpty(v.SessionId))
+                .Where(v => v.Timestamp >= start &&
+                            v.Timestamp < endExclusive &&
+                            !string.IsNullOrEmpty(v.SessionId))
               .GroupBy(v => v.Timestamp.Value.Date)
             .Select(g => new
             {
@@ -152,6 +167,22 @@ namespace digioz.Portal.Dal.Services
 
         // New: filtered retrieval for bulk export/purge operations
         public List<VisitorInfo> GetByDateRange(DateTime? start, DateTime? end)
+            => InDateRange(start, end).OrderBy(v => v.Timestamp).ThenBy(v => v.Id).AsNoTracking().ToList();
+
+        public bool AnyInDateRange(DateTime? start, DateTime? end) => InDateRange(start, end).Any();
+
+        public IAsyncEnumerable<VisitorInfo> StreamByDateRange(DateTime? start, DateTime? end)
+            => InDateRange(start, end).OrderBy(v => v.Timestamp).ThenBy(v => v.Id).AsNoTracking().AsAsyncEnumerable();
+
+        public Task<int> DeleteByDateRangeAsync(DateTime? start, DateTime? end,
+            int batchSize = BatchDeleteExtensions.DefaultBatchSize, CancellationToken cancellationToken = default)
+        {
+            if (start == null && end == null)
+                throw new ArgumentException("A start or end date is required.");
+            return InDateRange(start, end).OrderBy(v => v.Timestamp).DeleteInBatchesAsync(batchSize, cancellationToken);
+        }
+
+        private IQueryable<VisitorInfo> InDateRange(DateTime? start, DateTime? end)
         {
             var query = _context.VisitorInfos.AsQueryable();
 
@@ -171,7 +202,7 @@ namespace digioz.Portal.Dal.Services
                 query = query.Where(v => v.Timestamp.Value <= e);
             }
 
-            return query.OrderBy(v => v.Timestamp ?? DateTime.MinValue).ThenBy(v => v.Id).AsNoTracking().ToList();
+            return query;
         }
 
         // New: bulk delete for performance

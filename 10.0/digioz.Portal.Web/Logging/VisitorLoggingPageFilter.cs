@@ -4,7 +4,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using digioz.Portal.Bo;
-using digioz.Portal.Dal.Services.Interfaces;
+using digioz.Portal.Utilities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -15,12 +15,12 @@ namespace digioz.Portal.Web.Logging
     {
         private const string HandlerItemKey = "__Visitor.Handler__";
         private readonly IVisitorInfoQueue _queue;
-        private readonly IVisitorSessionService _visitorSessionService;
+        private readonly VisitorSessionQueue _sessionQueue;
 
-        public VisitorLoggingPageFilter(IVisitorInfoQueue queue, IVisitorSessionService visitorSessionService)
+        public VisitorLoggingPageFilter(IVisitorInfoQueue queue, VisitorSessionQueue sessionQueue)
         {
             _queue = queue;
-            _visitorSessionService = visitorSessionService;
+            _sessionQueue = sessionQueue;
         }
 
         public Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context)
@@ -89,43 +89,24 @@ namespace digioz.Portal.Web.Logging
 
             _queue.TryEnqueue(info);
 
-            // Update or create VisitorSession record
-            if (!string.IsNullOrEmpty(sessionId))
+            // Queue the VisitorSession update. Bots usually discard cookies, which would add a row per request.
+            if (!string.IsNullOrEmpty(sessionId) && !BotHelper.IsBot(userAgent))
             {
-                try
+                var now = DateTime.Now;
+                _sessionQueue.TryEnqueue(new VisitorSession
                 {
-                    var existingSession = _visitorSessionService.GetBySessionId(sessionId);
-
-                    if (existingSession != null)
-                    {
-                        // Update existing session
-                        existingSession.PageUrl = url;
-                        existingSession.Username = userName;
-                        existingSession.IpAddress = ip;
-                        existingSession.DateModified = DateTime.Now;
-                        _visitorSessionService.Update(existingSession);
-                    }
-                    else
-                    {
-                        // Create new session
-                        var newSession = new VisitorSession
-                        {
-                            SessionId = sessionId,
-                            IpAddress = ip,
-                            PageUrl = url,
-                            Username = userName,
-                            DateCreated = DateTime.Now,
-                            DateModified = DateTime.Now
-                        };
-                        _visitorSessionService.Add(newSession);
-                    }
-                }
-                catch
-                {
-                    // Silently fail to not break page rendering
-                }
+                    SessionId = sessionId,
+                    IpAddress = ip,
+                    PageUrl = url,
+                    Username = Truncate(userName, 255),
+                    DateCreated = now,
+                    DateModified = now
+                });
             }
         }
+
+        private static string? Truncate(string? value, int maxLength)
+            => value != null && value.Length > maxLength ? value.Substring(0, maxLength) : value;
 
         private static string? GetAcceptedLanguage(HttpRequest req)
         {
@@ -152,7 +133,8 @@ namespace digioz.Portal.Web.Logging
             if (http.Request.Headers.TryGetValue("X-Forwarded-For", out var xff) && !string.IsNullOrWhiteSpace(xff))
             {
                 var first = xff.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
-                if (!string.IsNullOrWhiteSpace(first)) return first;
+                // Client-supplied header: keep it within the column size
+                if (!string.IsNullOrWhiteSpace(first)) return Truncate(first, 64);
             }
             return http.Connection.RemoteIpAddress?.ToString();
         }

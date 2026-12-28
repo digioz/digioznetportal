@@ -1,8 +1,7 @@
 using System;
-using System.Linq;
-using System.Text;
 using digioz.Portal.Dal.Services.Interfaces;
 using digioz.Portal.Utilities.Helpers;
+using digioz.Portal.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -36,28 +35,22 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Log
                 return Page();
             }
 
-            // Use service layer method for consistent date filtering
-            var records = _service.GetByDateRange(StartDate, EndDate);
-
-            if (records == null || !records.Any())
+            if (!_service.AnyInDateRange(StartDate, EndDate))
             {
                 ModelState.AddModelError(string.Empty, "No records found for the selected date criteria.");
                 return Page();
             }
 
-            var sb = new StringBuilder();
-            sb.AppendLine("Id,Timestamp,Level,Message,Exception,LogEvent");
-
-            foreach (var r in records)
-            {
-                var id = r.Id.ToString();
-                var timestamp = (r.Timestamp?.ToString("yyyy-MM-dd HH:mm:ss")) ?? string.Empty;
-                sb.AppendLine($"{id},{CsvHelper.Escape(timestamp)},{CsvHelper.Escape(r.Level)},{CsvHelper.Escape(r.Message)},{CsvHelper.Escape(r.Exception)},{CsvHelper.Escape(r.LogEvent)}");
-            }
-
-            var bytes = Encoding.UTF8.GetBytes(sb.ToString());
             var fileName = $"log_export_{(StartDate.HasValue ? StartDate.Value: DateTime.MinValue):yyyyMMdd}_{(EndDate.HasValue ? EndDate.Value: DateTime.Now):yyyyMMdd}.csv";
-            return File(bytes, "text/csv", fileName);
+            return new CsvStreamResult<digioz.Portal.Bo.Log>(
+                fileName,
+                "Id,Timestamp,Level,Message,Exception,LogEvent",
+                _service.StreamByDateRange(StartDate, EndDate),
+                r =>
+                {
+                    var timestamp = (r.Timestamp?.ToString("yyyy-MM-dd HH:mm:ss")) ?? string.Empty;
+                    return $"{r.Id},{CsvHelper.Escape(timestamp)},{CsvHelper.Escape(r.Level)},{CsvHelper.Escape(r.Message)},{CsvHelper.Escape(r.Exception)},{CsvHelper.Escape(r.LogEvent)}";
+                });
         }
     }
 }

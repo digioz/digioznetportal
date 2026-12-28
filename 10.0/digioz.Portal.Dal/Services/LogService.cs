@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using digioz.Portal.Bo;
 using digioz.Portal.Dal.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -31,19 +33,26 @@ namespace digioz.Portal.Dal.Services
 
         public int CountAll() => _context.Logs.Count();
 
-        public int CountSearch(string term)
+        public int CountSearch(string term, DateTime? since = null)
         {
             if (string.IsNullOrWhiteSpace(term)) return CountAll();
+            return Matching(term, since).Count();
+        }
+
+        // LIKE '%term%' cannot use an index, so 'since' limits how many rows have to be examined
+        private IQueryable<Log> Matching(string term, DateTime? since)
+        {
             var like = $"%{term.Trim()}%";
-            return _context.Logs
-                .Where(l => EF.Functions.Like(l.Message, like)
+            var query = _context.Logs.AsQueryable();
+            if (since.HasValue)
+                query = query.Where(l => l.Timestamp >= since.Value);
+            return query.Where(l => EF.Functions.Like(l.Message, like)
                          || EF.Functions.Like(l.Level, like)
-                         || EF.Functions.Like(l.LogEvent, like))
-                .Count();
+                         || EF.Functions.Like(l.LogEvent, like));
         }
 
         public List<Log> GetLatest(int count) => _context.Logs
-            .OrderByDescending(l => l.Timestamp ?? System.DateTime.MinValue)
+            .OrderByDescending(l => l.Timestamp)
             .ThenByDescending(l => l.Id)
             .Take(count)
             .AsNoTracking()
@@ -52,12 +61,8 @@ namespace digioz.Portal.Dal.Services
         public List<Log> Search(string term, int maxCount)
         {
             if (string.IsNullOrWhiteSpace(term)) return GetLatest(maxCount);
-            var like = $"%{term.Trim()}%";
-            return _context.Logs
-                .Where(l => EF.Functions.Like(l.Message, like)
-                         || EF.Functions.Like(l.Level, like)
-                         || EF.Functions.Like(l.LogEvent, like))
-                .OrderByDescending(l => l.Timestamp ?? System.DateTime.MinValue)
+            return Matching(term, null)
+                .OrderByDescending(l => l.Timestamp)
                 .ThenByDescending(l => l.Id)
                 .Take(maxCount)
                 .AsNoTracking()
@@ -70,7 +75,7 @@ namespace digioz.Portal.Dal.Services
             if (pageSize < 1) pageSize = 10;
             var skip = (page - 1) * pageSize;
             return _context.Logs
-                .OrderByDescending(l => l.Timestamp ?? System.DateTime.MinValue)
+                .OrderByDescending(l => l.Timestamp)
                 .ThenByDescending(l => l.Id)
                 .Skip(skip)
                 .Take(pageSize)
@@ -78,18 +83,14 @@ namespace digioz.Portal.Dal.Services
                 .ToList();
         }
 
-        public List<Log> SearchPaged(string term, int page, int pageSize)
+        public List<Log> SearchPaged(string term, int page, int pageSize, DateTime? since = null)
         {
             if (page < 1) page = 1;
             if (pageSize < 1) pageSize = 10;
             var skip = (page - 1) * pageSize;
             if (string.IsNullOrWhiteSpace(term)) return GetPaged(page, pageSize);
-            var like = $"%{term.Trim()}%";
-            return _context.Logs
-                .Where(l => EF.Functions.Like(l.Message, like)
-                         || EF.Functions.Like(l.Level, like)
-                         || EF.Functions.Like(l.LogEvent, like))
-                .OrderByDescending(l => l.Timestamp ?? System.DateTime.MinValue)
+            return Matching(term, since)
+                .OrderByDescending(l => l.Timestamp)
                 .ThenByDescending(l => l.Id)
                 .Skip(skip)
                 .Take(pageSize)
@@ -129,6 +130,22 @@ namespace digioz.Portal.Dal.Services
 
         // New: filtered retrieval for bulk export/purge operations
         public List<Log> GetByDateRange(DateTime? start, DateTime? end)
+            => InDateRange(start, end).OrderBy(l => l.Timestamp).ThenBy(l => l.Id).AsNoTracking().ToList();
+
+        public bool AnyInDateRange(DateTime? start, DateTime? end) => InDateRange(start, end).Any();
+
+        public IAsyncEnumerable<Log> StreamByDateRange(DateTime? start, DateTime? end)
+            => InDateRange(start, end).OrderBy(l => l.Timestamp).ThenBy(l => l.Id).AsNoTracking().AsAsyncEnumerable();
+
+        public Task<int> DeleteByDateRangeAsync(DateTime? start, DateTime? end,
+            int batchSize = BatchDeleteExtensions.DefaultBatchSize, CancellationToken cancellationToken = default)
+        {
+            if (start == null && end == null)
+                throw new ArgumentException("A start or end date is required.");
+            return InDateRange(start, end).OrderBy(l => l.Timestamp).DeleteInBatchesAsync(batchSize, cancellationToken);
+        }
+
+        private IQueryable<Log> InDateRange(DateTime? start, DateTime? end)
         {
             var query = _context.Logs.AsQueryable();
 
@@ -148,7 +165,7 @@ namespace digioz.Portal.Dal.Services
                 query = query.Where(l => l.Timestamp.Value <= e);
             }
 
-            return query.OrderBy(l => l.Timestamp ?? DateTime.MinValue).ThenBy(l => l.Id).AsNoTracking().ToList();
+            return query;
         }
 
         // New: bulk delete for performance
