@@ -1,0 +1,3 @@
+# Keep restored vendor assets consistent with LF line endings.
+*.css text eol=lf
+*.js text eol=lf
