@@ -11,7 +11,9 @@ namespace digioz.Portal.Web.Logging
             if (configure != null)
                 builder.Services.Configure(configure);
 
+            builder.Services.AddSingleton<DbLogQueue>();
             builder.Services.AddSingleton<ILoggerProvider, DbLoggerProvider>();
+            builder.Services.AddHostedService<DbLogWriterService>();
             return builder;
         }
     }

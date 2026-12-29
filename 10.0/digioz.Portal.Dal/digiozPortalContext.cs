@@ -251,6 +251,9 @@ namespace digioz.Portal.Dal
             modelBuilder.Entity<Log>(entity =>
             {
                 entity.ToTable("Log");
+
+                entity.HasIndex(e => new { e.Timestamp, e.Id }, "IX_Log_Timestamp")
+                    .IsDescending();
             });
 
             modelBuilder.Entity<MailingList>(entity =>
@@ -746,6 +749,10 @@ namespace digioz.Portal.Dal
             {
                 entity.ToTable("VisitorInfo");
 
+                entity.HasIndex(e => new { e.Timestamp, e.Id }, "IX_VisitorInfo_Timestamp")
+                    .IsDescending()
+                    .IncludeProperties(e => new { e.SessionId, e.IpAddress });
+
                 entity.Property(e => e.IpAddress).HasMaxLength(64);
 
                 entity.Property(e => e.Platform).HasMaxLength(25);
@@ -760,6 +767,9 @@ namespace digioz.Portal.Dal
                 entity.ToTable("VisitorSession");
 
                 entity.HasIndex(e => e.SessionId, "IX_VisitorSession_SessionId");
+
+                entity.HasIndex(e => new { e.DateModified, e.Id }, "IX_VisitorSession_DateModified")
+                    .IsDescending();
 
                 entity.Property(e => e.SessionId).HasMaxLength(128);
 
