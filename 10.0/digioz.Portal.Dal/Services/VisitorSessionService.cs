@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using digioz.Portal.Bo;
 using digioz.Portal.Dal.Services.Interfaces;
@@ -34,6 +36,56 @@ namespace digioz.Portal.Dal.Services
                 .ToList();
         }
 
+        public int CountActiveSince(DateTime dateTime)
+            => _context.VisitorSessions.Count(x => x.DateModified >= dateTime);
+
+        public List<string> GetActiveUsernamesSince(DateTime dateTime)
+            => _context.VisitorSessions
+                .Where(x => x.DateModified >= dateTime && x.Username != null)
+                .Select(x => x.Username)
+                .Distinct()
+                .ToList();
+
+        public void UpsertRange(IEnumerable<VisitorSession> sessions)
+        {
+            // Collapse repeated hits so each session is written once: latest values, earliest creation
+            var hits = sessions
+                .Where(s => !string.IsNullOrEmpty(s.SessionId))
+                .GroupBy(s => s.SessionId)
+                .Select(g =>
+                {
+                    var latest = g.Last();
+                    latest.DateCreated = g.First().DateCreated;
+                    return latest;
+                })
+                .ToList();
+            if (hits.Count == 0) return;
+
+            var ids = hits.Select(s => s.SessionId).ToList();
+            var existing = _context.VisitorSessions
+                .Where(v => ids.Contains(v.SessionId))
+                .ToList()
+                .GroupBy(v => v.SessionId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            foreach (var hit in hits)
+            {
+                if (existing.TryGetValue(hit.SessionId, out var row))
+                {
+                    row.PageUrl = hit.PageUrl;
+                    row.Username = hit.Username;
+                    row.IpAddress = hit.IpAddress;
+                    row.DateModified = hit.DateModified;
+                }
+                else
+                {
+                    _context.VisitorSessions.Add(hit);
+                }
+            }
+
+            _context.SaveChanges();
+        }
+
         #nullable enable
         public VisitorSession? GetBySessionId(string sessionId)
         {
@@ -43,16 +95,23 @@ namespace digioz.Portal.Dal.Services
 
         public int CountAll() => _context.VisitorSessions.Count();
 
-        public int CountSearch(string term)
+        public int CountSearch(string term, DateTime? since = null)
         {
             if (string.IsNullOrWhiteSpace(term)) return CountAll();
+            return Matching(term, since).Count();
+        }
+
+        // LIKE '%term%' cannot use an index, so 'since' limits how many rows have to be examined
+        private IQueryable<VisitorSession> Matching(string term, DateTime? since)
+        {
             var like = $"%{term.Trim()}%";
-            return _context.VisitorSessions
-                .Where(v => EF.Functions.Like(v.SessionId, like)
+            var query = _context.VisitorSessions.AsQueryable();
+            if (since.HasValue)
+                query = query.Where(v => v.DateModified >= since.Value);
+            return query.Where(v => EF.Functions.Like(v.SessionId, like)
                          || EF.Functions.Like(v.PageUrl, like)
                          || EF.Functions.Like(v.Username, like)
-                         || EF.Functions.Like(v.IpAddress, like))
-                .Count();
+                         || EF.Functions.Like(v.IpAddress, like));
         }
 
         public List<VisitorSession> GetPaged(int page, int pageSize)
@@ -70,19 +129,14 @@ namespace digioz.Portal.Dal.Services
                 .ToList();
         }
 
-        public List<VisitorSession> SearchPaged(string term, int page, int pageSize)
+        public List<VisitorSession> SearchPaged(string term, int page, int pageSize, DateTime? since = null)
         {
             if (page < 1) page = 1;
             if (pageSize < 1) pageSize = 10;
             var skip = (page - 1) * pageSize;
             if (string.IsNullOrWhiteSpace(term)) return GetPaged(page, pageSize);
-            var like = $"%{term.Trim()}%";
-            return _context.VisitorSessions
+            return Matching(term, since)
                 .Include(x => x.Profile)
-                .Where(v => EF.Functions.Like(v.SessionId, like)
-                         || EF.Functions.Like(v.PageUrl, like)
-                         || EF.Functions.Like(v.Username, like)
-                         || EF.Functions.Like(v.IpAddress, like))
                 .OrderByDescending(v => v.DateModified)
                 .ThenByDescending(v => v.Id)
                 .Skip(skip)
@@ -115,6 +169,22 @@ namespace digioz.Portal.Dal.Services
 
         // New: filtered retrieval for bulk export/purge operations
         public List<VisitorSession> GetByDateRange(DateTime? start, DateTime? end)
+            => InDateRange(start, end).OrderBy(v => v.DateModified).ThenBy(v => v.Id).AsNoTracking().ToList();
+
+        public bool AnyInDateRange(DateTime? start, DateTime? end) => InDateRange(start, end).Any();
+
+        public IAsyncEnumerable<VisitorSession> StreamByDateRange(DateTime? start, DateTime? end)
+            => InDateRange(start, end).OrderBy(v => v.DateModified).ThenBy(v => v.Id).AsNoTracking().AsAsyncEnumerable();
+
+        public Task<int> DeleteByDateRangeAsync(DateTime? start, DateTime? end,
+            int batchSize = BatchDeleteExtensions.DefaultBatchSize, CancellationToken cancellationToken = default)
+        {
+            if (start == null && end == null)
+                throw new ArgumentException("A start or end date is required.");
+            return InDateRange(start, end).OrderBy(v => v.DateModified).DeleteInBatchesAsync(batchSize, cancellationToken);
+        }
+
+        private IQueryable<VisitorSession> InDateRange(DateTime? start, DateTime? end)
         {
             var query = _context.VisitorSessions.AsQueryable();
 
@@ -133,7 +203,7 @@ namespace digioz.Portal.Dal.Services
                 query = query.Where(v => v.DateModified <= e);
             }
 
-            return query.OrderBy(v => v.DateModified).ThenBy(v => v.Id).AsNoTracking().ToList();
+            return query;
         }
 
         // New: bulk delete for performance

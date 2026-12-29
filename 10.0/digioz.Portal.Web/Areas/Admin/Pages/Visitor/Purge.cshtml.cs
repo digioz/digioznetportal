@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Threading.Tasks;
 using digioz.Portal.Dal.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +20,7 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Visitor
 
         public void OnGet() { }
 
-        public IActionResult OnPost()
+        public async Task<IActionResult> OnPostAsync()
         {
             if (StartDate == null && EndDate == null)
             {
@@ -34,18 +34,13 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Visitor
                 return Page();
             }
 
-            // Use service method to retrieve only matching records
-            var toDelete = _service.GetByDateRange(StartDate, EndDate);
+            var count = await _service.DeleteByDateRangeAsync(StartDate, EndDate);
 
-            if (toDelete == null || !toDelete.Any())
+            if (count == 0)
             {
                 ModelState.AddModelError(string.Empty, "No records found for the selected date criteria.");
                 return Page();
             }
-
-            // Bulk delete for better performance
-            var ids = toDelete.Select(r => r.Id).ToList();
-            var count = _service.DeleteRange(ids);
 
             TempData["SuccessMessage"] = $"Successfully purged {count} visitor record(s).";
             return RedirectToPage("/Visitor/Index", new { area = "Admin" });

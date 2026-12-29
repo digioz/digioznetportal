@@ -14,6 +14,8 @@ namespace digioz.Portal.Web.Logging
             services.AddScoped<VisitorLoggingPageFilter>();
             services.AddSingleton<IVisitorInfoQueue, VisitorInfoQueue>();
             services.AddHostedService<VisitorInfoBackgroundService>();
+            services.AddSingleton<VisitorSessionQueue>();
+            services.AddHostedService<VisitorSessionBackgroundService>();
             return services;
         }
     }
