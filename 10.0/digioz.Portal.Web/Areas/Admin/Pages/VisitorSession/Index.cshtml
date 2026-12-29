@@ -30,6 +30,14 @@
                 <input asp-for="q" class="form-control" placeholder="Search session id, page url, username, or IP..." />
             </div>
             <div class="col-auto">
+                <select asp-for="days" class="form-select" aria-label="Search range">
+                    <option value="7">Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="0">All time (slow)</option>
+                </select>
+            </div>
+            <div class="col-auto">
                 <button class="btn btn-primary" type="submit">Search</button>
             </div>
             <div class="col-auto">
@@ -86,6 +94,7 @@
             <route-values>
                 <rv key="q" value="@Model.q"></rv>
                 <rv key="pageSize" value="@Model.pageSize"></rv>
+                <rv key="days" value="@Model.days"></rv>
             </route-values>
         </paging>
     </div>

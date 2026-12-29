@@ -128,6 +128,8 @@ builder.Services.AddScoped<digioz.Portal.Dal.Services.IBannedIpTrackingCleanupSe
 // Register background services
 builder.Services.AddHostedService<RateLimitCleanupService>();
 builder.Services.AddHostedService<RateLimitTrackingWriterService>();
+builder.Services.Configure<DataRetentionOptions>(builder.Configuration.GetSection("DataRetention"));
+builder.Services.AddHostedService<DataRetentionService>();
 
 // Register Email Provider Services
 builder.Services.AddEmailProviders();
@@ -268,6 +270,8 @@ using (var scope = app.Services.CreateScope())
     {
         // Identity DB
         var identityContext = services.GetRequiredService<ApplicationDbContext>();
+        // Index builds on large tables can exceed the default 30 second command timeout
+        identityContext.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
         identityContext.Database.Migrate();
 
         // Main portal DB (digiozPortalContext)

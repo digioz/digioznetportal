@@ -1,8 +1,7 @@
 using System;
-using System.Linq;
-using System.Text;
 using digioz.Portal.Dal.Services.Interfaces;
 using digioz.Portal.Utilities.Helpers;
+using digioz.Portal.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -36,28 +35,22 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Visitor
                 return Page();
             }
 
-            // Use service layer method for consistent date filtering
-            var records = _service.GetByDateRange(StartDate, EndDate);
-
-            if (records == null || !records.Any())
+            if (!_service.AnyInDateRange(StartDate, EndDate))
             {
                 ModelState.AddModelError(string.Empty, "No records found for the selected date criteria.");
                 return Page();
             }
 
-            var sb = new StringBuilder();
-            sb.AppendLine("Id,Timestamp,IpAddress,Host,HostName,Platform,Referrer,Href,UserAgent,UserLanguage,SessionId");
-
-            foreach (var r in records)
-            {
-                var id = r.Id.ToString();
-                var timestamp = (r.Timestamp?.ToString("yyyy-MM-dd HH:mm:ss")) ?? string.Empty;
-                sb.AppendLine($"{id},{CsvHelper.Escape(timestamp)},{CsvHelper.Escape(r.IpAddress)},{CsvHelper.Escape(r.Host)},{CsvHelper.Escape(r.HostName)},{CsvHelper.Escape(r.Platform)},{CsvHelper.Escape(r.Referrer)},{CsvHelper.Escape(r.Href)},{CsvHelper.Escape(r.UserAgent)},{CsvHelper.Escape(r.UserLanguage)},{CsvHelper.Escape(r.SessionId)}");
-            }
-
-            var bytes = Encoding.UTF8.GetBytes(sb.ToString());
             var fileName = $"visitor_export_{(StartDate.HasValue ? StartDate.Value: DateTime.MinValue):yyyyMMdd}_{(EndDate.HasValue ? EndDate.Value: DateTime.Now):yyyyMMdd}.csv";
-            return File(bytes, "text/csv", fileName);
+            return new CsvStreamResult<digioz.Portal.Bo.VisitorInfo>(
+                fileName,
+                "Id,Timestamp,IpAddress,Host,HostName,Platform,Referrer,Href,UserAgent,UserLanguage,SessionId",
+                _service.StreamByDateRange(StartDate, EndDate),
+                r =>
+                {
+                    var timestamp = (r.Timestamp?.ToString("yyyy-MM-dd HH:mm:ss")) ?? string.Empty;
+                    return $"{r.Id},{CsvHelper.Escape(timestamp)},{CsvHelper.Escape(r.IpAddress)},{CsvHelper.Escape(r.Host)},{CsvHelper.Escape(r.HostName)},{CsvHelper.Escape(r.Platform)},{CsvHelper.Escape(r.Referrer)},{CsvHelper.Escape(r.Href)},{CsvHelper.Escape(r.UserAgent)},{CsvHelper.Escape(r.UserLanguage)},{CsvHelper.Escape(r.SessionId)}";
+                });
         }
     }
 }
