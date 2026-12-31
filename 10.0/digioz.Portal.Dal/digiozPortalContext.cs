@@ -37,6 +37,14 @@ namespace digioz.Portal.Dal
         public virtual DbSet<CommentConfig> CommentConfigs { get; set; }
         public virtual DbSet<CommentLike> CommentLikes { get; set; }
         public virtual DbSet<Config> Configs { get; set; }
+        public virtual DbSet<Game> Games { get; set; }
+        public virtual DbSet<GameGenre> GameGenres { get; set; }
+        public virtual DbSet<GameImage> GameImages { get; set; }
+        public virtual DbSet<GameLink> GameLinks { get; set; }
+        public virtual DbSet<GamePlatform> GamePlatforms { get; set; }
+        public virtual DbSet<Genre> Genres { get; set; }
+        public virtual DbSet<Platform> Platforms { get; set; }
+        public virtual DbSet<Review> Reviews { get; set; }
         public virtual DbSet<Link> Links { get; set; }
         public virtual DbSet<LinkCategory> LinkCategories { get; set; }
         public virtual DbSet<Log> Logs { get; set; }
@@ -876,6 +884,151 @@ namespace digioz.Portal.Dal
 
                 entity.HasIndex(e => e.BanExpiry)
                     .HasDatabaseName("IX_BannedIp_BanExpiry");
+            });
+
+            modelBuilder.Entity<Game>(entity =>
+            {
+                entity.ToTable("Game");
+
+                entity.Property(e => e.Title)
+                    .IsRequired()
+                    .HasMaxLength(150);
+
+                entity.Property(e => e.CoverImageUrl)
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.UserId)
+                    .HasMaxLength(450);
+
+                entity.Property(e => e.CreatedAt)
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasIndex(e => e.Title)
+                    .HasDatabaseName("IX_Game_Title");
+
+                entity.HasIndex(e => e.UserId)
+                    .HasDatabaseName("IX_Game_UserId");
+            });
+
+            modelBuilder.Entity<Genre>(entity =>
+            {
+                entity.ToTable("Genre");
+
+                entity.Property(e => e.Name)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.HasIndex(e => e.Name)
+                    .IsUnique()
+                    .HasDatabaseName("UQ_Genre_Name");
+            });
+
+            modelBuilder.Entity<Platform>(entity =>
+            {
+                entity.ToTable("Platform");
+
+                entity.Property(e => e.Name)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.HasIndex(e => e.Name)
+                    .IsUnique()
+                    .HasDatabaseName("UQ_Platform_Name");
+            });
+
+            modelBuilder.Entity<GameLink>(entity =>
+            {
+                entity.ToTable("GameLink");
+
+                entity.Property(e => e.Label)
+                    .HasMaxLength(GameLink.MaxLabelLength);
+
+                entity.Property(e => e.Url)
+                    .IsRequired()
+                    .HasMaxLength(GameLink.MaxUrlLength);
+
+                entity.HasIndex(e => e.GameId)
+                    .HasDatabaseName("IX_GameLink_GameId");
+
+                entity.HasOne(e => e.Game)
+                    .WithMany(g => g.Links)
+                    .HasForeignKey(e => e.GameId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<GameImage>(entity =>
+            {
+                entity.ToTable("GameImage");
+
+                entity.Property(e => e.ImageUrl)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.HasIndex(e => e.GameId)
+                    .HasDatabaseName("IX_GameImage_GameId");
+
+                entity.HasOne(e => e.Game)
+                    .WithMany(g => g.Images)
+                    .HasForeignKey(e => e.GameId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<GameGenre>(entity =>
+            {
+                entity.ToTable("GameGenre");
+
+                entity.HasKey(e => new { e.GameId, e.GenreId });
+
+                entity.HasOne(e => e.Game)
+                    .WithMany(g => g.GameGenres)
+                    .HasForeignKey(e => e.GameId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.Genre)
+                    .WithMany(g => g.GameGenres)
+                    .HasForeignKey(e => e.GenreId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<GamePlatform>(entity =>
+            {
+                entity.ToTable("GamePlatform");
+
+                entity.HasKey(e => new { e.GameId, e.PlatformId });
+
+                entity.HasOne(e => e.Game)
+                    .WithMany(g => g.GamePlatforms)
+                    .HasForeignKey(e => e.GameId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.Platform)
+                    .WithMany(p => p.GamePlatforms)
+                    .HasForeignKey(e => e.PlatformId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Review>(entity =>
+            {
+                entity.ToTable("Review", t => t.HasCheckConstraint("CK_Review_Rating", "[Rating] BETWEEN 1 AND 5"));
+
+                entity.Property(e => e.UserId)
+                    .IsRequired()
+                    .HasMaxLength(450);
+
+                entity.Property(e => e.Comment)
+                    .HasMaxLength(Review.MaxCommentLength);
+
+                entity.Property(e => e.CreatedAt)
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(e => e.Game)
+                    .WithMany(g => g.Reviews)
+                    .HasForeignKey(e => e.GameId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => new { e.GameId, e.UserId })
+                    .IsUnique()
+                    .HasDatabaseName("UQ_Review_GameId_UserId");
             });
 
             OnModelCreatingPartial(modelBuilder);

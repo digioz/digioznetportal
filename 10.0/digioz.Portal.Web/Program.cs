@@ -115,9 +115,14 @@ builder.Services.AddScoped<IVisitorSessionService, VisitorSessionService>();
 builder.Services.AddScoped<IZoneService, ZoneService>();
 builder.Services.AddScoped<IPrivateMessageService, PrivateMessageService>();
 builder.Services.AddScoped<IThemeService, ThemeService>();
+builder.Services.AddScoped<IGameService, GameService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<IPlatformService, PlatformService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 
 // Register Web-specific services
 builder.Services.AddScoped<LinkCheckerService>();
+builder.Services.AddSingleton<digioz.Portal.Web.Services.IGameImageStorage, digioz.Portal.Web.Services.GameImageStorage>();
 builder.Services.AddSingleton<digioz.Portal.Web.Services.BanManagementService>();
 builder.Services.AddSingleton<RateLimitTrackingQueue>();
 builder.Services.AddScoped<RateLimitService>();

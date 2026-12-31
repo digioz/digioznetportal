@@ -1,0 +1,23 @@
+@{
+    var current = ViewContext.RouteData.Values["page"] as string;
+    var tabs = new (string Page, string Text)[]
+    {
+        ("/Game/Index", "Games"),
+        ("/Genre/Index", "Genres"),
+        ("/Platform/Index", "Platforms"),
+        ("/GameReview/Index", "Reviews")
+    };
+}
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+<nav aria-label="Game administration">
+    <ul class="nav nav-tabs mb-3">
+        @foreach (var tab in tabs)
+        {
+            var active = tab.Page == current;
+            <li class="nav-item">
+                <a class="nav-link @(active ? "active" : null)" aria-current="@(active ? "page" : null)" asp-area="Admin" asp-page="@tab.Page">@tab.Text</a>
+            </li>
+        }
+    </ul>
+</nav>

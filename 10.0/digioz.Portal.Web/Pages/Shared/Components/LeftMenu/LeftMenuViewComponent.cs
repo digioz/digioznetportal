@@ -32,6 +32,14 @@ namespace digioz.Portal.Web.Pages.Shared.Components.LeftMenu
             ViewData["ShowPolls"] = pollsPlugin?.IsEnabled == true;
             ViewData["ShowMailingList"] = mailingListPlugin?.IsEnabled == true;
 
+            // Filtered after caching so that toggling the plugin takes effect immediately
+            if (_pluginService.GetByName(digioz.Portal.Bo.Game.PluginName)?.IsEnabled != true)
+            {
+                leftMenu = leftMenu
+                    .Where(x => !string.Equals(x.Controller, "Games", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
             return Task.FromResult<IViewComponentResult>(View(leftMenu));
         }
     }
