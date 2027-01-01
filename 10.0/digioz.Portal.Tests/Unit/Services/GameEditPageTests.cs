@@ -49,6 +49,20 @@ namespace digioz.Portal.Tests.Unit.Services
         }
 
         [Test]
+        public async Task FormLoadedBeforeAnotherChange_IsNotSaved()
+        {
+            var page = CreatePage("owner");
+            page.OnGet();
+            _game.UpdatedAt = DateTime.UtcNow;
+
+            var result = await page.OnPostAsync();
+
+            result.Should().BeOfType<PageResult>();
+            page.ModelState.IsValid.Should().BeFalse();
+            _saved.Should().BeNull();
+        }
+
+        [Test]
         public async Task OtherMember_CannotEdit()
         {
             var page = CreatePage("someone-else");

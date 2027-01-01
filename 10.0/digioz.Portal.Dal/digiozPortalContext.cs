@@ -903,6 +903,10 @@ namespace digioz.Portal.Dal
                 entity.Property(e => e.CreatedAt)
                     .HasDefaultValueSql("GETUTCDATE()");
 
+                // Stops an approval or edit from overwriting a change saved after the game was read.
+                entity.Property(e => e.UpdatedAt)
+                    .IsConcurrencyToken();
+
                 entity.HasIndex(e => e.Title)
                     .HasDatabaseName("IX_Game_Title");
 

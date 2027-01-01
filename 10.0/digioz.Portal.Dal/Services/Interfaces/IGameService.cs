@@ -4,6 +4,13 @@ using digioz.Portal.Bo.ViewModels;
 
 namespace digioz.Portal.Dal.Services.Interfaces
 {
+    public enum GameApproveResult
+    {
+        Approved,
+        NotFound,
+        Changed
+    }
+
     public interface IGameService
     {
         /// <summary>
@@ -33,8 +40,10 @@ namespace digioz.Portal.Dal.Services.Interfaces
         /// <returns>False if the game does not exist.</returns>
         bool Update(Game game, IEnumerable<int> genreIds, IEnumerable<int> platformIds);
 
-        /// <returns>False if the game does not exist.</returns>
-        bool Approve(int id);
+        /// <summary>
+        /// Approves a game only if it is still at the <see cref="Game.Revision"/> the approver was shown.
+        /// </summary>
+        GameApproveResult Approve(int id, long revision);
 
         /// <returns>False if the game does not exist.</returns>
         bool Delete(int id);

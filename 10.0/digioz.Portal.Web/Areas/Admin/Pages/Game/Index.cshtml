@@ -15,6 +15,14 @@
     </div>
 }
 
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @error
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <partial name="_GameAdminTabs" />
 
 <div class="card shadow-sm">
@@ -96,6 +104,7 @@
                                 @if (!item.Approved)
                                 {
                                     <form method="post" asp-page-handler="Approve" asp-route-id="@item.Id" asp-route-pendingOnly="@Model.PendingOnly" class="d-inline">
+                                        <input type="hidden" name="revision" value="@item.Revision" />
                                         <button type="submit" class="btn btn-sm btn-outline-success px-1 py-0 fs-6" title="Approve" aria-label="Approve @item.Title"><i class="bi bi-check-lg"></i></button>
                                     </form>
                                 }

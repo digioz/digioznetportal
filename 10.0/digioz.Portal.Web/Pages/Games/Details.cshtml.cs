@@ -43,13 +43,17 @@ namespace digioz.Portal.Pages.Games
             _logger = logger;
         }
 
-        [BindProperty] public ReviewInputModel ReviewInput { get; set; } = new();
+        public const int ReviewPageSize = 10;
 
+        [BindProperty] public ReviewInputModel ReviewInput { get; set; } = new();
+        [BindProperty(SupportsGet = true, Name = "reviewPage")] public int ReviewPage { get; set; } = 1;
+
+        public int ReviewPageCount => Math.Max(1, (int)Math.Ceiling((double)Game.ReviewCount / ReviewPageSize));
         public GameDetailsViewModel Game { get; private set; } = new();
         public List<GameReviewViewModel> Reviews { get; private set; } = new();
         public string? CurrentUserId { get; private set; }
         public bool IsOwner => CurrentUserId != null && Game.UserId == CurrentUserId;
-        public GameReviewViewModel? UserReview { get; private set; }
+        public Review? UserReview { get; private set; }
 
         public IActionResult OnGet(int id)
         {
@@ -66,20 +70,26 @@ namespace digioz.Portal.Pages.Games
             return Page();
         }
 
-        public IActionResult OnPostApprove(int id)
+        public IActionResult OnPostApprove(int id, long revision)
         {
             if (!User.IsInRole("Administrator"))
             {
                 return Forbid();
             }
 
-            if (!_gameService.Approve(id))
+            switch (_gameService.Approve(id, revision))
             {
-                return NotFound();
+                case GameApproveResult.NotFound:
+                    return NotFound();
+                case GameApproveResult.Changed:
+                    TempData["ErrorMessage"] = "This listing changed after you opened it. Check the current version before approving it.";
+                    break;
+                default:
+                    _logger.LogInformation("Game {GameId} approved by {UserId}", id, GetUserId());
+                    TempData["StatusMessage"] = "The game is approved and now listed.";
+                    break;
             }
 
-            _logger.LogInformation("Game {GameId} approved by {UserId}", id, GetUserId());
-            TempData["StatusMessage"] = "The game is approved and now listed.";
             return RedirectToPage(new { id });
         }
 
@@ -139,7 +149,7 @@ namespace digioz.Portal.Pages.Games
                     break;
             }
 
-            return RedirectToPage(new { id });
+            return RedirectToPage(new { id, reviewPage = ReviewPage > 1 ? ReviewPage : (int?)null });
         }
 
         private bool Load(int id)
@@ -160,8 +170,9 @@ namespace digioz.Portal.Pages.Games
             }
 
             Game = game;
-            Reviews = _reviewService.GetByGame(id);
-            UserReview = CurrentUserId == null ? null : Reviews.FirstOrDefault(r => r.UserId == CurrentUserId);
+            ReviewPage = Math.Clamp(ReviewPage, 1, ReviewPageCount);
+            Reviews = _reviewService.GetByGame(id, ReviewPage, ReviewPageSize);
+            UserReview = CurrentUserId == null ? null : _reviewService.GetUserReview(id, CurrentUserId);
             return true;
         }
 

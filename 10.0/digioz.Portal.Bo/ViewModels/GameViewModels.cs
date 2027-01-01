@@ -26,6 +26,9 @@ namespace digioz.Portal.Bo.ViewModels
         public string CoverImageUrl { get; set; }
         public bool Approved { get; set; }
         public GameLicenseType LicenseType { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        /// <inheritdoc cref="Game.Revision"/>
+        public long Revision => UpdatedAt?.Ticks ?? 0;
         public double? AverageRating { get; set; }
         public int ReviewCount { get; set; }
         public List<string> Genres { get; set; } = new();
@@ -49,7 +52,6 @@ namespace digioz.Portal.Bo.ViewModels
         public string Description { get; set; }
         public string UserId { get; set; }
         public DateTime CreatedAt { get; set; }
-        public DateTime? UpdatedAt { get; set; }
         public List<GameLinkViewModel> Downloads { get; set; } = new();
         public List<GameLinkViewModel> ExternalLinks { get; set; } = new();
         public List<GameImageViewModel> Images { get; set; } = new();

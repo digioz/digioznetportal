@@ -35,12 +35,14 @@ The **Games**, **Genres**, **Platforms** and **Reviews** tabs at the top of **Ad
 - Owners use the **Edit Listing** button on the details page. Saving hides the listing until an administrator approves it again.
 - Administrators are sent to the admin editor, where they choose whether the game stays approved.
 - Only administrators can delete a listing.
+- If a listing changes while someone has its edit form open, saving is refused and they are asked to reload the page.
 
 ## Submissions and Approval
 
 - Signed-in members submit games from the **Submit a Game** button on `/Games`.
 - A submission stays hidden from the public list until an administrator approves it. Until then, only administrators and the submitter can open its details page, and it cannot be reviewed.
 - Administrators approve from **Admin > Games** (use **Pending approval** to filter) or from the game's details page. To reject a submission, delete it.
+- Approval applies to the version the administrator was shown. If the listing changed after the page was loaded, nothing is approved and the administrator is asked to check it again.
 - Games added by an administrator are approved unless **Approved** is unchecked. Unchecking it on the edit page hides a game again.
 
 ## Payment and License Type
@@ -62,6 +64,7 @@ To add an option, add a new number to the `GameLicenseType` enum in `digioz.Port
 - A review needs a rating from 1 to 5 and a comment of up to 2,000 characters.
 - Members can delete their own review. Administrators can delete any review.
 - Reviews show the member's profile display name, or "Member" if none is set.
+- The details page shows 10 reviews at a time, newest first.
 
 ## Cover and Preview Images
 

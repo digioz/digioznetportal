@@ -2,6 +2,7 @@
 @model GameEditPageModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 
+<input type="hidden" name="Revision" value="@Model.Revision" />
 @if (!string.IsNullOrEmpty(Model.CurrentCoverUrl))
 {
     <div class="d-flex align-items-end gap-3 mb-3">

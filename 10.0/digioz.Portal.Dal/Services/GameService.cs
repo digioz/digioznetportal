@@ -111,6 +111,7 @@ namespace digioz.Portal.Dal.Services
                     CoverImageUrl = g.CoverImageUrl,
                     Approved = g.Approved,
                     LicenseType = g.LicenseType,
+                    UpdatedAt = g.UpdatedAt,
                     AverageRating = g.Reviews.Average(r => (double?)r.Rating),
                     ReviewCount = g.Reviews.Count,
                     Genres = g.GameGenreMaps.OrderBy(x => x.GameGenre.Name).Select(x => x.GameGenre.Name).ToList(),
@@ -180,18 +181,32 @@ namespace digioz.Portal.Dal.Services
             return true;
         }
 
-        public bool Approve(int id)
+        public GameApproveResult Approve(int id, long revision)
         {
             var game = _context.Games.Find(id);
             if (game == null)
             {
-                return false;
+                return GameApproveResult.NotFound;
+            }
+
+            if (game.Revision != revision)
+            {
+                return GameApproveResult.Changed;
             }
 
             game.Approved = true;
             game.UpdatedAt = DateTime.UtcNow;
-            _context.SaveChanges();
-            return true;
+            try
+            {
+                _context.SaveChanges();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _context.Entry(game).State = EntityState.Detached;
+                return GameApproveResult.Changed;
+            }
+
+            return GameApproveResult.Approved;
         }
 
         public bool Delete(int id)

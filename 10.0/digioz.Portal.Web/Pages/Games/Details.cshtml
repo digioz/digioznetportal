@@ -18,6 +18,11 @@
     <div class="alert alert-success" role="status">@status</div>
 }
 
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
 @if (!Model.Game.Approved)
 {
     <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2" role="status">
@@ -25,6 +30,7 @@
         @if (isAdmin)
         {
             <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Game.Id">
+                <input type="hidden" name="revision" value="@Model.Game.Revision" />
                 <button type="submit" class="btn btn-success btn-sm">Approve</button>
             </form>
         }
@@ -220,7 +226,7 @@
     </div>
     }
 
-    <div class="col-lg-7">
+    <div class="col-lg-7" id="reviews">
         <h2 class="h4 mb-3">Community Reviews</h2>
         <div class="d-flex flex-column gap-3">
             @foreach (var review in Model.Reviews)
@@ -255,7 +261,7 @@
                         <p class="card-text mb-0 text-break" style="white-space: pre-line;">@review.Comment</p>
                         @if (isAdmin && !isOwn)
                         {
-                            <form method="post" asp-page-handler="DeleteReview" asp-route-id="@Model.Game.Id" class="text-end mt-2" data-confirm="Remove this review?">
+                            <form method="post" asp-page-handler="DeleteReview" asp-route-id="@Model.Game.Id" asp-route-reviewPage="@Model.ReviewPage" class="text-end mt-2" data-confirm="Remove this review?">
                                 <input type="hidden" name="reviewId" value="@review.Id" />
                                 <button type="submit" class="btn btn-sm btn-outline-danger">
                                     <i class="bi bi-trash me-1" aria-hidden="true"></i>Remove
@@ -270,6 +276,24 @@
                 <p class="text-muted">No reviews yet. Be the first to share your thoughts.</p>
             }
         </div>
+        @if (Model.ReviewPageCount > 1)
+        {
+            <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Review pages">
+                <div>
+                    @if (Model.ReviewPage > 1)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" asp-page="/Games/Details" asp-route-id="@Model.Game.Id" asp-route-reviewPage="@(Model.ReviewPage - 1)" asp-fragment="reviews">Newer</a>
+                    }
+                </div>
+                <small class="text-muted">Page @Model.ReviewPage of @Model.ReviewPageCount</small>
+                <div>
+                    @if (Model.ReviewPage < Model.ReviewPageCount)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" asp-page="/Games/Details" asp-route-id="@Model.Game.Id" asp-route-reviewPage="@(Model.ReviewPage + 1)" asp-fragment="reviews">Older</a>
+                    }
+                </div>
+            </nav>
+        }
     </div>
 </div>
 

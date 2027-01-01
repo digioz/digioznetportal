@@ -12,6 +12,7 @@ namespace digioz.Portal.Dal.Services
     {
         // Usernames are email addresses, so only the profile display name is ever shown.
         private const string AnonymousName = "Member";
+        private const int MaxPageSize = 100;
 
         private readonly digiozPortalContext _context;
 
@@ -20,12 +21,17 @@ namespace digioz.Portal.Dal.Services
             _context = context;
         }
 
-        public List<GameReviewViewModel> GetByGame(int gameId)
+        public List<GameReviewViewModel> GetByGame(int gameId, int pageNumber, int pageSize)
         {
+            var size = Math.Clamp(pageSize, 1, MaxPageSize);
+            var skip = (int)Math.Min((long)(Math.Max(pageNumber, 1) - 1) * size, int.MaxValue);
+
             return Project(_context.Reviews.AsNoTracking()
                     .Where(r => r.GameId == gameId)
                     .OrderByDescending(r => r.CreatedAt)
-                    .ThenByDescending(r => r.Id))
+                    .ThenByDescending(r => r.Id)
+                    .Skip(skip)
+                    .Take(size))
                 .ToList();
         }
 

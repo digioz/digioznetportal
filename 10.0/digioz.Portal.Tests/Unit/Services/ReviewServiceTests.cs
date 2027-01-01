@@ -116,10 +116,24 @@ namespace digioz.Portal.Tests.Unit.Services
             _service.Save(GameId, "u1", 4, "Good");
             _service.Save(GameId, "u2", 3, "Okay");
 
-            var names = _service.GetByGame(GameId).ToDictionary(x => x.UserId, x => x.ReviewerName);
+            var names = _service.GetByGame(GameId, 1, 10).ToDictionary(x => x.UserId, x => x.ReviewerName);
 
             names["u1"].Should().Be("Player One");
             names["u2"].Should().Be("Member");
+        }
+
+        [Test]
+        public void GetByGame_ReturnsOnePageNewestFirst()
+        {
+            for (var i = 1; i <= 3; i++)
+            {
+                _context.Reviews.Add(new Review { GameId = GameId, UserId = $"u{i}", Rating = i, CreatedAt = new DateTime(2020, 1, i) });
+            }
+            _context.SaveChanges();
+
+            _service.GetByGame(GameId, 1, 2).Select(x => x.UserId).Should().Equal("u3", "u2");
+            _service.GetByGame(GameId, 2, 2).Select(x => x.UserId).Should().Equal("u1");
+            _service.GetByGame(GameId, int.MaxValue, 2).Should().BeEmpty();
         }
 
         [Test]

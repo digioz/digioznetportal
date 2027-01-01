@@ -2,9 +2,11 @@ using NUnit.Framework;
 using FluentAssertions;
 using digioz.Portal.Dal;
 using digioz.Portal.Dal.Services;
+using digioz.Portal.Dal.Services.Interfaces;
 using digioz.Portal.Bo;
 using digioz.Portal.Bo.ViewModels;
 using digioz.Portal.Tests.Helpers;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 
@@ -134,10 +136,50 @@ namespace digioz.Portal.Tests.Unit.Services
             publicTotal.Should().Be(1);
             adminTotal.Should().Be(2);
 
-            _service.Approve(pending.Id).Should().BeTrue();
+            _service.Approve(pending.Id, pending.Revision).Should().Be(GameApproveResult.Approved);
 
             _service.Search(new GameSearchCriteria(), out var afterApproval);
             afterApproval.Should().Be(2);
+        }
+
+        [Test]
+        public void Approve_ListingChangedSinceItWasShown_IsRefused()
+        {
+            var game = AddGame("Portal", approved: false);
+            var shown = _service.GetDetails(game.Id).Revision;
+            _service.Update(new Game { Id = game.Id, Title = "Changed", ReleaseDate = game.ReleaseDate }, null, null);
+
+            _service.Approve(game.Id, shown).Should().Be(GameApproveResult.Changed);
+            _service.Get(game.Id).Approved.Should().BeFalse();
+
+            var current = _service.Search(new GameSearchCriteria { Approved = false }, out _).Single().Revision;
+            _service.Approve(game.Id, current).Should().Be(GameApproveResult.Approved);
+        }
+
+        [Test]
+        public void Approve_ChangeSavedWhileApproving_IsRefused()
+        {
+            var options = new DbContextOptionsBuilder<digiozPortalContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                .Options;
+            using var approverContext = new digiozPortalContext(options);
+            using var ownerContext = new digiozPortalContext(options);
+            var approver = new GameService(approverContext);
+            var game = new Game { Title = "Portal", ReleaseDate = new DateTime(2020, 1, 1) };
+            approver.Add(game, null, null);
+            new GameService(ownerContext).Update(
+                new Game { Id = game.Id, Title = "Changed", ReleaseDate = game.ReleaseDate }, null, null);
+
+            // The approver's context still holds the game as first read, so only the database can tell.
+            approver.Approve(game.Id, 0).Should().Be(GameApproveResult.Changed);
+
+            approver.GetDetails(game.Id).Approved.Should().BeFalse();
+        }
+
+        [Test]
+        public void Approve_MissingGame_ReturnsNotFound()
+        {
+            _service.Approve(123, 0).Should().Be(GameApproveResult.NotFound);
         }
 
         [Test]

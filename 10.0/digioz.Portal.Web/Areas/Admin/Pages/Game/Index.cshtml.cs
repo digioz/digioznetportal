@@ -42,12 +42,17 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Game
             PendingCount = pendingCount;
         }
 
-        public IActionResult OnPostApprove(int id)
+        public IActionResult OnPostApprove(int id, long revision)
         {
-            if (_gameService.Approve(id))
+            switch (_gameService.Approve(id, revision))
             {
-                _logger.LogInformation("Game {GameId} approved by {User}", id, User.Identity?.Name);
-                TempData["StatusMessage"] = "The game was approved.";
+                case GameApproveResult.Approved:
+                    _logger.LogInformation("Game {GameId} approved by {User}", id, User.Identity?.Name);
+                    TempData["StatusMessage"] = "The game was approved.";
+                    break;
+                case GameApproveResult.Changed:
+                    TempData["ErrorMessage"] = "That listing changed after this list was loaded. Check the current version before approving it.";
+                    break;
             }
 
             return RedirectToPage("/Game/Index", new { area = "Admin", pendingOnly = PendingOnly });

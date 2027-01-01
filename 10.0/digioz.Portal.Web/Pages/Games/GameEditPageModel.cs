@@ -34,6 +34,11 @@ namespace digioz.Portal.Pages.Games
 
         [BindProperty(SupportsGet = true)] public int Id { get; set; }
 
+        /// <summary>
+        /// The <see cref="Game.Revision"/> the form was loaded from.
+        /// </summary>
+        [BindProperty] public long Revision { get; set; }
+
         [BindProperty]
         [Display(Name = "Remove cover image")]
         public bool RemoveCover { get; set; }
@@ -53,6 +58,7 @@ namespace digioz.Portal.Pages.Games
                 Downloads = ToInput(game, GameLinkType.Download),
                 ExternalLinks = ToInput(game, GameLinkType.External)
             };
+            Revision = game.Revision;
             ShowCurrentImages(game);
             LoadOptions();
         }
@@ -61,6 +67,15 @@ namespace digioz.Portal.Pages.Games
         {
             var oldCoverUrl = game.CoverImageUrl;
             ShowCurrentImages(game);
+
+            // The kept cover and previews come from the current game, so a stale form could publish unseen ones.
+            if (Revision != game.Revision)
+            {
+                ModelState.AddModelError(string.Empty, "This listing was changed after you opened it. Reload the page and make your changes again.");
+                LoadOptions();
+                return GameSaveResult.Invalid;
+            }
+
             var keptUrls = CurrentImages.Where(x => !RemoveImageIds.Contains(x.Id)).Select(x => x.ImageUrl).ToList();
             var removedUrls = CurrentImages.Where(x => RemoveImageIds.Contains(x.Id)).Select(x => x.ImageUrl).ToList();
 

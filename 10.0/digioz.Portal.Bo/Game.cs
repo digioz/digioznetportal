@@ -28,6 +28,11 @@ namespace digioz.Portal.Bo
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
 
+        /// <summary>
+        /// Identifies the version of the listing a user was shown. Not stored.
+        /// </summary>
+        public long Revision => UpdatedAt?.Ticks ?? 0;
+
         public virtual ICollection<GameGenreMap> GameGenreMaps { get; set; } = new List<GameGenreMap>();
         public virtual ICollection<GamePlatform> GamePlatforms { get; set; } = new List<GamePlatform>();
         public virtual ICollection<GameLink> Links { get; set; } = new List<GameLink>();

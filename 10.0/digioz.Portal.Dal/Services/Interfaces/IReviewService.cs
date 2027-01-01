@@ -21,7 +21,10 @@ namespace digioz.Portal.Dal.Services.Interfaces
 
     public interface IReviewService
     {
-        List<GameReviewViewModel> GetByGame(int gameId);
+        /// <summary>
+        /// Returns one page of a game's reviews, newest first.
+        /// </summary>
+        List<GameReviewViewModel> GetByGame(int gameId, int pageNumber, int pageSize);
 
         Review GetUserReview(int gameId, string userId);
 
