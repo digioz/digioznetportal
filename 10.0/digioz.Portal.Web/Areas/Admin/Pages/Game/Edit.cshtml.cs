@@ -7,7 +7,7 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Game
 {
     public class EditModel : GameEditPageModel
     {
-        public EditModel(IGameService gameService, IGenreService genreService, IPlatformService platformService,
+        public EditModel(IGameService gameService, IGameGenreService genreService, IPlatformService platformService,
             IGameImageStorage images, ILogger<EditModel> logger)
             : base(gameService, genreService, platformService, images, logger)
         {

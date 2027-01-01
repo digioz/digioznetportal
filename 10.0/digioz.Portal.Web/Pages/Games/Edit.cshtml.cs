@@ -17,7 +17,7 @@ namespace digioz.Portal.Pages.Games
         private readonly IUserHelper _userHelper;
         private readonly IPluginService _pluginService;
 
-        public EditModel(IGameService gameService, IGenreService genreService, IPlatformService platformService,
+        public EditModel(IGameService gameService, IGameGenreService genreService, IPlatformService platformService,
             IGameImageStorage images, IUserHelper userHelper, IPluginService pluginService, ILogger<EditModel> logger)
             : base(gameService, genreService, platformService, images, logger)
         {

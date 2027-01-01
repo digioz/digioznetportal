@@ -25,6 +25,7 @@ namespace digioz.Portal.Bo.ViewModels
         public DateTime ReleaseDate { get; set; }
         public string CoverImageUrl { get; set; }
         public bool Approved { get; set; }
+        public GameLicenseType LicenseType { get; set; }
         public double? AverageRating { get; set; }
         public int ReviewCount { get; set; }
         public List<string> Genres { get; set; } = new();

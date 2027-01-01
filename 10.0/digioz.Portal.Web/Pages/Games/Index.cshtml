@@ -83,6 +83,10 @@
                             <div class="card-body d-flex flex-column">
                                 <h2 class="h5 card-title text-truncate" title="@game.Title">@game.Title</h2>
                                 <div class="mb-2">
+                                    @if (game.LicenseType != digioz.Portal.Bo.GameLicenseType.NotSpecified)
+                                    {
+                                        <span class="badge bg-success me-1">@digioz.Portal.Bo.GameLicenseTypeExtensions.ToDisplayName(game.LicenseType)</span>
+                                    }
                                     @foreach (var genre in game.Genres)
                                     {
                                         <span class="badge bg-secondary me-1">@genre</span>

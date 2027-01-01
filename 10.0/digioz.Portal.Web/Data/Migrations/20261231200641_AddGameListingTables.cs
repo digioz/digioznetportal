@@ -12,7 +12,7 @@ namespace digioz.Portal.Web.Data.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Genre",
+                name: "GameGenre",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
@@ -21,7 +21,7 @@ namespace digioz.Portal.Web.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Genre", x => x.Id);
+                    table.PrimaryKey("PK_GameGenre", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -49,6 +49,7 @@ namespace digioz.Portal.Web.Data.Migrations
                     CoverImageUrl = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     UserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: true),
                     Approved = table.Column<bool>(type: "bit", nullable: false, defaultValue: false),
+                    LicenseType = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
                     UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
@@ -64,25 +65,25 @@ namespace digioz.Portal.Web.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "GameGenre",
+                name: "GameGenreMap",
                 columns: table => new
                 {
                     GameId = table.Column<int>(type: "int", nullable: false),
-                    GenreId = table.Column<int>(type: "int", nullable: false)
+                    GameGenreId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_GameGenre", x => new { x.GameId, x.GenreId });
+                    table.PrimaryKey("PK_GameGenreMap", x => new { x.GameId, x.GameGenreId });
                     table.ForeignKey(
-                        name: "FK_GameGenre_Game_GameId",
+                        name: "FK_GameGenreMap_Game_GameId",
                         column: x => x.GameId,
                         principalTable: "Game",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_GameGenre_Genre_GenreId",
-                        column: x => x.GenreId,
-                        principalTable: "Genre",
+                        name: "FK_GameGenreMap_GameGenre_GameGenreId",
+                        column: x => x.GameGenreId,
+                        principalTable: "GameGenre",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -186,11 +187,11 @@ namespace digioz.Portal.Web.Data.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
-            migrationBuilder.CreateIndex(name: "UQ_Genre_Name", table: "Genre", column: "Name", unique: true);
+            migrationBuilder.CreateIndex(name: "UQ_GameGenre_Name", table: "GameGenre", column: "Name", unique: true);
             migrationBuilder.CreateIndex(name: "UQ_Platform_Name", table: "Platform", column: "Name", unique: true);
             migrationBuilder.CreateIndex(name: "IX_Game_Title", table: "Game", column: "Title");
             migrationBuilder.CreateIndex(name: "IX_Game_UserId", table: "Game", column: "UserId");
-            migrationBuilder.CreateIndex(name: "IX_GameGenre_GenreId", table: "GameGenre", column: "GenreId");
+            migrationBuilder.CreateIndex(name: "IX_GameGenreMap_GameGenreId", table: "GameGenreMap", column: "GameGenreId");
             migrationBuilder.CreateIndex(name: "IX_GamePlatform_PlatformId", table: "GamePlatform", column: "PlatformId");
             migrationBuilder.CreateIndex(name: "IX_GameLink_GameId", table: "GameLink", column: "GameId");
             migrationBuilder.CreateIndex(name: "IX_GameImage_GameId", table: "GameImage", column: "GameId");
@@ -203,7 +204,7 @@ namespace digioz.Portal.Web.Data.Migrations
         private static void SeedData(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(@"
-INSERT INTO Genre (Name) VALUES
+INSERT INTO GameGenre (Name) VALUES
 (N'Action'), (N'Adventure'), (N'Platformer'), (N'Puzzle'), (N'Racing'),
 (N'Role-Playing'), (N'Shooter'), (N'Simulation'), (N'Sports'), (N'Strategy');
 
@@ -222,9 +223,10 @@ INSERT INTO Game (Title, Description, ReleaseDate, UserId) VALUES
 (N'Sid Meier''s Civilization VI', N'A turn-based strategy game in which you guide a civilization from the ancient era into the information age.', '2016-10-21', @adminUserId),
 (N'Hades', N'A rogue-like dungeon crawler where the prince of the Underworld fights to escape the realm of the dead.', '2020-09-17', @adminUserId);
 
-UPDATE Game SET Approved = 1;
+-- LicenseType 2 = Paid / Commercial
+UPDATE Game SET Approved = 1, LicenseType = 2;
 
-INSERT INTO GameGenre (GameId, GenreId)
+INSERT INTO GameGenreMap (GameId, GameGenreId)
 SELECT g.Id, ge.Id FROM (VALUES
     (N'The Legend of Zelda: Breath of the Wild', N'Action'),
     (N'The Legend of Zelda: Breath of the Wild', N'Adventure'),
@@ -237,7 +239,7 @@ SELECT g.Id, ge.Id FROM (VALUES
     (N'Hades', N'Role-Playing')
 ) AS s(Title, GenreName)
 INNER JOIN Game g ON g.Title = s.Title
-INNER JOIN Genre ge ON ge.Name = s.GenreName;
+INNER JOIN GameGenre ge ON ge.Name = s.GenreName;
 
 INSERT INTO GamePlatform (GameId, PlatformId)
 SELECT g.Id, p.Id FROM (VALUES
@@ -290,10 +292,10 @@ END
             migrationBuilder.DropTable(name: "GameImage");
             migrationBuilder.DropTable(name: "GameLink");
             migrationBuilder.DropTable(name: "GamePlatform");
-            migrationBuilder.DropTable(name: "GameGenre");
+            migrationBuilder.DropTable(name: "GameGenreMap");
             migrationBuilder.DropTable(name: "Game");
             migrationBuilder.DropTable(name: "Platform");
-            migrationBuilder.DropTable(name: "Genre");
+            migrationBuilder.DropTable(name: "GameGenre");
         }
     }
 }

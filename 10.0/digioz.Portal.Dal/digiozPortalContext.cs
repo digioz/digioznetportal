@@ -39,10 +39,10 @@ namespace digioz.Portal.Dal
         public virtual DbSet<Config> Configs { get; set; }
         public virtual DbSet<Game> Games { get; set; }
         public virtual DbSet<GameGenre> GameGenres { get; set; }
+        public virtual DbSet<GameGenreMap> GameGenreMaps { get; set; }
         public virtual DbSet<GameImage> GameImages { get; set; }
         public virtual DbSet<GameLink> GameLinks { get; set; }
         public virtual DbSet<GamePlatform> GamePlatforms { get; set; }
-        public virtual DbSet<Genre> Genres { get; set; }
         public virtual DbSet<Platform> Platforms { get; set; }
         public virtual DbSet<Review> Reviews { get; set; }
         public virtual DbSet<Link> Links { get; set; }
@@ -910,9 +910,9 @@ namespace digioz.Portal.Dal
                     .HasDatabaseName("IX_Game_UserId");
             });
 
-            modelBuilder.Entity<Genre>(entity =>
+            modelBuilder.Entity<GameGenre>(entity =>
             {
-                entity.ToTable("Genre");
+                entity.ToTable("GameGenre");
 
                 entity.Property(e => e.Name)
                     .IsRequired()
@@ -920,7 +920,7 @@ namespace digioz.Portal.Dal
 
                 entity.HasIndex(e => e.Name)
                     .IsUnique()
-                    .HasDatabaseName("UQ_Genre_Name");
+                    .HasDatabaseName("UQ_GameGenre_Name");
             });
 
             modelBuilder.Entity<Platform>(entity =>
@@ -973,20 +973,20 @@ namespace digioz.Portal.Dal
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-            modelBuilder.Entity<GameGenre>(entity =>
+            modelBuilder.Entity<GameGenreMap>(entity =>
             {
-                entity.ToTable("GameGenre");
+                entity.ToTable("GameGenreMap");
 
-                entity.HasKey(e => new { e.GameId, e.GenreId });
+                entity.HasKey(e => new { e.GameId, e.GameGenreId });
 
                 entity.HasOne(e => e.Game)
-                    .WithMany(g => g.GameGenres)
+                    .WithMany(g => g.GameGenreMaps)
                     .HasForeignKey(e => e.GameId)
                     .OnDelete(DeleteBehavior.Cascade);
 
-                entity.HasOne(e => e.Genre)
-                    .WithMany(g => g.GameGenres)
-                    .HasForeignKey(e => e.GenreId)
+                entity.HasOne(e => e.GameGenre)
+                    .WithMany(g => g.GameGenreMaps)
+                    .HasForeignKey(e => e.GameGenreId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 

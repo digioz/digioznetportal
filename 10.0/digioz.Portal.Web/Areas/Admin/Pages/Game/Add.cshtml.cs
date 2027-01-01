@@ -13,7 +13,7 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Game
         private readonly IUserHelper _userHelper;
         private readonly ILogger<AddModel> _logger;
 
-        public AddModel(IGameService gameService, IGenreService genreService, IPlatformService platformService,
+        public AddModel(IGameService gameService, IGameGenreService genreService, IPlatformService platformService,
             IGameImageStorage images, IUserHelper userHelper, ILogger<AddModel> logger)
             : base(genreService, platformService, images)
         {

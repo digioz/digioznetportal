@@ -25,7 +25,7 @@ namespace digioz.Portal.Tests.Unit.Services
             _context = TestDataHelper.CreateInMemoryContext();
             _service = new GameService(_context);
 
-            _context.Genres.AddRange(new Genre { Id = 1, Name = "Puzzle" }, new Genre { Id = 2, Name = "Action" });
+            _context.GameGenres.AddRange(new GameGenre { Id = 1, Name = "Puzzle" }, new GameGenre { Id = 2, Name = "Action" });
             _context.Platforms.AddRange(new Platform { Id = 1, Name = "PC" }, new Platform { Id = 2, Name = "Switch" });
             _context.SaveChanges();
         }
@@ -69,7 +69,7 @@ namespace digioz.Portal.Tests.Unit.Services
             var game = AddGame("Portal", new[] { 1, 1, 99 }, new[] { 2, 42 });
 
             var stored = _service.Get(game.Id);
-            stored.GameGenres.Select(x => x.GenreId).Should().Equal(1);
+            stored.GameGenreMaps.Select(x => x.GameGenreId).Should().Equal(1);
             stored.GamePlatforms.Select(x => x.PlatformId).Should().Equal(2);
         }
 
@@ -87,7 +87,7 @@ namespace digioz.Portal.Tests.Unit.Services
             var stored = _service.Get(game.Id);
             stored.Title.Should().Be("Portal 2");
             stored.UpdatedAt.Should().NotBeNull();
-            stored.GameGenres.Select(x => x.GenreId).Should().Equal(2);
+            stored.GameGenreMaps.Select(x => x.GameGenreId).Should().Equal(2);
             stored.GamePlatforms.Select(x => x.PlatformId).Should().Equal(2);
         }
 
@@ -97,6 +97,29 @@ namespace digioz.Portal.Tests.Unit.Services
             var result = _service.Update(new Game { Id = 123, Title = "x" }, null, null);
 
             result.Should().BeFalse();
+        }
+
+        [Test]
+        public void LicenseType_IsSavedUpdatedAndReturned()
+        {
+            var game = new Game
+            {
+                Title = "Portal",
+                ReleaseDate = new DateTime(2020, 1, 1),
+                Approved = true,
+                LicenseType = GameLicenseType.Patreon
+            };
+
+            _service.Add(game, null, null);
+            _service.GetDetails(game.Id).LicenseType.Should().Be(GameLicenseType.Patreon);
+
+            _service.Update(
+                new Game { Id = game.Id, Title = "Portal", ReleaseDate = game.ReleaseDate, Approved = true, LicenseType = GameLicenseType.OpenSource },
+                null,
+                null);
+
+            _service.Get(game.Id).LicenseType.Should().Be(GameLicenseType.OpenSource);
+            _service.Search(new GameSearchCriteria(), out _).Single().LicenseType.Should().Be(GameLicenseType.OpenSource);
         }
 
         [Test]
@@ -196,7 +219,7 @@ namespace digioz.Portal.Tests.Unit.Services
             _service.Delete(game.Id).Should().BeTrue();
 
             _context.Games.Should().BeEmpty();
-            _context.GameGenres.Should().BeEmpty();
+            _context.GameGenreMaps.Should().BeEmpty();
             _context.GamePlatforms.Should().BeEmpty();
             _context.Reviews.Should().BeEmpty();
         }

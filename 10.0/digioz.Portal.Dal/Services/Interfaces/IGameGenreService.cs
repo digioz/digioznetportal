@@ -3,10 +3,10 @@ using digioz.Portal.Bo;
 
 namespace digioz.Portal.Dal.Services.Interfaces
 {
-    public interface IGenreService
+    public interface IGameGenreService
     {
-        Genre Get(int id);
-        List<Genre> GetAll();
+        GameGenre Get(int id);
+        List<GameGenre> GetAll();
 
         /// <summary>
         /// Returns the number of games using each genre, keyed by genre id. Unused genres are omitted.
@@ -14,7 +14,7 @@ namespace digioz.Portal.Dal.Services.Interfaces
         Dictionary<int, int> GetGameCounts();
 
         bool NameExists(string name, int? excludeId = null);
-        void Add(Genre genre);
+        void Add(GameGenre genre);
 
         /// <returns>False if the genre does not exist.</returns>
         bool Rename(int id, string name);

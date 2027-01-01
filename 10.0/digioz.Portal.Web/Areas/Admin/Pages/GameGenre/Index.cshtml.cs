@@ -1,12 +1,12 @@
 using digioz.Portal.Dal.Services.Interfaces;
 
-namespace digioz.Portal.Web.Areas.Admin.Pages.Genre
+namespace digioz.Portal.Web.Areas.Admin.Pages.GameGenre
 {
     public class IndexModel : LookupPageModel
     {
-        private readonly IGenreService _service;
+        private readonly IGameGenreService _service;
 
-        public IndexModel(IGenreService service, ILogger<IndexModel> logger) : base(logger)
+        public IndexModel(IGameGenreService service, ILogger<IndexModel> logger) : base(logger)
         {
             _service = service;
         }
@@ -16,7 +16,7 @@ namespace digioz.Portal.Web.Areas.Admin.Pages.Genre
         protected override IEnumerable<(int Id, string Name)> GetItems() => _service.GetAll().Select(g => (g.Id, g.Name));
         protected override Dictionary<int, int> GetGameCounts() => _service.GetGameCounts();
         protected override bool NameExists(string name, int? excludeId) => _service.NameExists(name, excludeId);
-        protected override void Add(string name) => _service.Add(new digioz.Portal.Bo.Genre { Name = name });
+        protected override void Add(string name) => _service.Add(new digioz.Portal.Bo.GameGenre { Name = name });
         protected override bool Rename(int id, string name) => _service.Rename(id, name);
         protected override bool Delete(int id) => _service.Delete(id);
     }

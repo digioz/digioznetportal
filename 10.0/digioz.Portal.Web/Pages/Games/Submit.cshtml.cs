@@ -16,7 +16,7 @@ namespace digioz.Portal.Pages.Games
         private readonly IPluginService _pluginService;
         private readonly ILogger<SubmitModel> _logger;
 
-        public SubmitModel(IGameService gameService, IGenreService genreService, IPlatformService platformService,
+        public SubmitModel(IGameService gameService, IGameGenreService genreService, IPlatformService platformService,
             IGameImageStorage images, IUserHelper userHelper, IPluginService pluginService, ILogger<SubmitModel> logger)
             : base(genreService, platformService, images)
         {

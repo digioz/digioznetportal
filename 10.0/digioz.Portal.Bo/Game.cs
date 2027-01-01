@@ -20,6 +20,7 @@ namespace digioz.Portal.Bo
         public string CoverImageUrl { get; set; }
         [StringLength(450)]
         public string UserId { get; set; }
+        public GameLicenseType LicenseType { get; set; }
         /// <summary>
         /// Only approved games are shown to the public.
         /// </summary>
@@ -27,7 +28,7 @@ namespace digioz.Portal.Bo
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
 
-        public virtual ICollection<GameGenre> GameGenres { get; set; } = new List<GameGenre>();
+        public virtual ICollection<GameGenreMap> GameGenreMaps { get; set; } = new List<GameGenreMap>();
         public virtual ICollection<GamePlatform> GamePlatforms { get; set; } = new List<GamePlatform>();
         public virtual ICollection<GameLink> Links { get; set; } = new List<GameLink>();
         public virtual ICollection<GameImage> Images { get; set; } = new List<GameImage>();

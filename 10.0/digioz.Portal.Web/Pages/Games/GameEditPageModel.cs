@@ -22,7 +22,7 @@ namespace digioz.Portal.Pages.Games
     {
         private readonly ILogger _logger;
 
-        protected GameEditPageModel(IGameService gameService, IGenreService genreService, IPlatformService platformService,
+        protected GameEditPageModel(IGameService gameService, IGameGenreService genreService, IPlatformService platformService,
             IGameImageStorage images, ILogger logger)
             : base(genreService, platformService, images)
         {
@@ -47,7 +47,8 @@ namespace digioz.Portal.Pages.Games
                 Title = game.Title,
                 Description = game.Description,
                 ReleaseDate = game.ReleaseDate,
-                GenreIds = game.GameGenres.Select(x => x.GenreId).ToList(),
+                LicenseType = game.LicenseType,
+                GenreIds = game.GameGenreMaps.Select(x => x.GameGenreId).ToList(),
                 PlatformIds = game.GamePlatforms.Select(x => x.PlatformId).ToList(),
                 Downloads = ToInput(game, GameLinkType.Download),
                 ExternalLinks = ToInput(game, GameLinkType.External)

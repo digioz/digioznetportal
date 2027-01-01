@@ -22,7 +22,7 @@ namespace digioz.Portal.Dal.Services
         public Game Get(int id)
         {
             return _context.Games
-                .Include(g => g.GameGenres)
+                .Include(g => g.GameGenreMaps)
                 .Include(g => g.GamePlatforms)
                 .Include(g => g.Links)
                 .Include(g => g.Images)
@@ -43,12 +43,13 @@ namespace digioz.Portal.Dal.Services
                     ReleaseDate = g.ReleaseDate,
                     CoverImageUrl = g.CoverImageUrl,
                     Approved = g.Approved,
+                    LicenseType = g.LicenseType,
                     UserId = g.UserId,
                     CreatedAt = g.CreatedAt,
                     UpdatedAt = g.UpdatedAt,
                     AverageRating = g.Reviews.Average(r => (double?)r.Rating),
                     ReviewCount = g.Reviews.Count,
-                    Genres = g.GameGenres.OrderBy(x => x.Genre.Name).Select(x => x.Genre.Name).ToList(),
+                    Genres = g.GameGenreMaps.OrderBy(x => x.GameGenre.Name).Select(x => x.GameGenre.Name).ToList(),
                     Platforms = g.GamePlatforms.OrderBy(x => x.Platform.Name).Select(x => x.Platform.Name).ToList(),
                     Downloads = g.Links.Where(x => x.LinkType == GameLinkType.Download)
                         .OrderBy(x => x.SortOrder).ThenBy(x => x.Id)
@@ -83,7 +84,7 @@ namespace digioz.Portal.Dal.Services
 
             if (criteria.GenreId > 0)
             {
-                query = query.Where(g => g.GameGenres.Any(x => x.GenreId == criteria.GenreId));
+                query = query.Where(g => g.GameGenreMaps.Any(x => x.GameGenreId == criteria.GenreId));
             }
 
             if (criteria.PlatformId > 0)
@@ -109,9 +110,10 @@ namespace digioz.Portal.Dal.Services
                     ReleaseDate = g.ReleaseDate,
                     CoverImageUrl = g.CoverImageUrl,
                     Approved = g.Approved,
+                    LicenseType = g.LicenseType,
                     AverageRating = g.Reviews.Average(r => (double?)r.Rating),
                     ReviewCount = g.Reviews.Count,
-                    Genres = g.GameGenres.OrderBy(x => x.Genre.Name).Select(x => x.Genre.Name).ToList(),
+                    Genres = g.GameGenreMaps.OrderBy(x => x.GameGenre.Name).Select(x => x.GameGenre.Name).ToList(),
                     Platforms = g.GamePlatforms.OrderBy(x => x.Platform.Name).Select(x => x.Platform.Name).ToList()
                 })
                 .AsSplitQuery()
@@ -123,7 +125,7 @@ namespace digioz.Portal.Dal.Services
             Clean(game);
             game.CreatedAt = DateTime.UtcNow;
             game.UpdatedAt = null;
-            game.GameGenres = ExistingGenreIds(genreIds).Select(id => new GameGenre { GenreId = id }).ToList();
+            game.GameGenreMaps = ExistingGenreIds(genreIds).Select(id => new GameGenreMap { GameGenreId = id }).ToList();
             game.GamePlatforms = ExistingPlatformIds(platformIds).Select(id => new GamePlatform { PlatformId = id }).ToList();
             game.Links = CleanLinks(game.Links);
             game.Images = game.Images.Select((x, i) => new GameImage { ImageUrl = x.ImageUrl, SortOrder = i }).ToList();
@@ -146,20 +148,21 @@ namespace digioz.Portal.Dal.Services
             existing.ReleaseDate = game.ReleaseDate;
             existing.CoverImageUrl = game.CoverImageUrl;
             existing.Approved = game.Approved;
+            existing.LicenseType = game.LicenseType;
             existing.UpdatedAt = DateTime.UtcNow;
 
             ReplaceLinks(existing, CleanLinks(game.Links));
             ReplaceImages(existing, game.Images.Select(x => x.ImageUrl).ToList());
 
             var selectedGenres = ExistingGenreIds(genreIds);
-            foreach (var link in existing.GameGenres.Where(x => !selectedGenres.Contains(x.GenreId)).ToList())
+            foreach (var link in existing.GameGenreMaps.Where(x => !selectedGenres.Contains(x.GameGenreId)).ToList())
             {
-                existing.GameGenres.Remove(link);
-                _context.GameGenres.Remove(link);
+                existing.GameGenreMaps.Remove(link);
+                _context.GameGenreMaps.Remove(link);
             }
-            foreach (var genreId in selectedGenres.Where(id => existing.GameGenres.All(x => x.GenreId != id)))
+            foreach (var genreId in selectedGenres.Where(id => existing.GameGenreMaps.All(x => x.GameGenreId != id)))
             {
-                existing.GameGenres.Add(new GameGenre { GameId = existing.Id, GenreId = genreId });
+                existing.GameGenreMaps.Add(new GameGenreMap { GameId = existing.Id, GameGenreId = genreId });
             }
 
             var selectedPlatforms = ExistingPlatformIds(platformIds);
@@ -201,7 +204,7 @@ namespace digioz.Portal.Dal.Services
 
             // The database cascades these too; removing them here keeps tracked state consistent.
             _context.Reviews.RemoveRange(_context.Reviews.Where(r => r.GameId == id));
-            _context.GameGenres.RemoveRange(game.GameGenres);
+            _context.GameGenreMaps.RemoveRange(game.GameGenreMaps);
             _context.GamePlatforms.RemoveRange(game.GamePlatforms);
             _context.GameLinks.RemoveRange(game.Links);
             _context.GameImages.RemoveRange(game.Images);
@@ -269,7 +272,7 @@ namespace digioz.Portal.Dal.Services
         private List<int> ExistingGenreIds(IEnumerable<int> ids)
         {
             var requested = (ids ?? Enumerable.Empty<int>()).Distinct().ToList();
-            return _context.Genres.Where(g => requested.Contains(g.Id)).Select(g => g.Id).ToList();
+            return _context.GameGenres.Where(g => requested.Contains(g.Id)).Select(g => g.Id).ToList();
         }
 
         private List<int> ExistingPlatformIds(IEnumerable<int> ids)

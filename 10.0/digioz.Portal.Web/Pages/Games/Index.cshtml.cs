@@ -8,10 +8,10 @@ namespace digioz.Portal.Pages.Games
     public class IndexModel : GamesPageModel
     {
         private readonly IGameService _gameService;
-        private readonly IGenreService _genreService;
+        private readonly IGameGenreService _genreService;
         private readonly IPlatformService _platformService;
 
-        public IndexModel(IGameService gameService, IGenreService genreService, IPlatformService platformService, IPluginService pluginService)
+        public IndexModel(IGameService gameService, IGameGenreService genreService, IPlatformService platformService, IPluginService pluginService)
             : base(pluginService)
         {
             _gameService = gameService;

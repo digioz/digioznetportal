@@ -32,6 +32,9 @@ namespace digioz.Portal.Pages.Games
         [Display(Name = "Release date")]
         public DateTime? ReleaseDate { get; set; }
 
+        [Display(Name = "Payment / license type")]
+        public GameLicenseType LicenseType { get; set; }
+
         // Nullable so MVC does not add an implicit "required" rule to these optional selects.
         [Display(Name = "Genres")]
         public List<int>? GenreIds { get; set; } = new();
@@ -54,10 +57,10 @@ namespace digioz.Portal.Pages.Games
     /// </summary>
     public abstract class GameFormPageModel : PageModel
     {
-        private readonly IGenreService _genreService;
+        private readonly IGameGenreService _genreService;
         private readonly IPlatformService _platformService;
 
-        protected GameFormPageModel(IGenreService genreService, IPlatformService platformService, IGameImageStorage images)
+        protected GameFormPageModel(IGameGenreService genreService, IPlatformService platformService, IGameImageStorage images)
         {
             _genreService = genreService;
             _platformService = platformService;
@@ -158,6 +161,7 @@ namespace digioz.Portal.Pages.Games
                 Title = Input.Title,
                 Description = Input.Description,
                 ReleaseDate = Input.ReleaseDate!.Value,
+                LicenseType = Input.LicenseType,
                 Links = ToLinks(Input.Downloads, GameLinkType.Download)
                     .Concat(ToLinks(Input.ExternalLinks, GameLinkType.External))
                     .ToList()

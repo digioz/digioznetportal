@@ -66,6 +66,10 @@
                 </div>
 
                 <div class="mb-3">
+                    @if (Model.Game.LicenseType != digioz.Portal.Bo.GameLicenseType.NotSpecified)
+                    {
+                        <span class="badge bg-success me-1">@digioz.Portal.Bo.GameLicenseTypeExtensions.ToDisplayName(Model.Game.LicenseType)</span>
+                    }
                     @foreach (var platform in Model.Game.Platforms)
                     {
                         <span class="badge bg-primary me-1">@platform</span>

@@ -21,7 +21,7 @@ While it is disabled:
 | `/Games/Submit` | Signed-in members | Submit a game for approval |
 | `/Games/Edit/{id}` | Listing owner | Edit your own listing |
 | `/Admin/Game` | Administrator | Add, edit, approve and delete games |
-| `/Admin/Genre` | Administrator | Manage genres |
+| `/Admin/GameGenre` | Administrator | Manage genres |
 | `/Admin/Platform` | Administrator | Manage platforms |
 | `/Admin/GameReview` | Administrator | Search and remove reviews |
 
@@ -42,6 +42,12 @@ The **Games**, **Genres**, **Platforms** and **Reviews** tabs at the top of **Ad
 - A submission stays hidden from the public list until an administrator approves it. Until then, only administrators and the submitter can open its details page, and it cannot be reviewed.
 - Administrators approve from **Admin > Games** (use **Pending approval** to filter) or from the game's details page. To reject a submission, delete it.
 - Games added by an administrator are approved unless **Approved** is unchecked. Unchecking it on the edit page hides a game again.
+
+## Payment and License Type
+
+The add, submit and edit forms offer **Not specified**, **Free**, **Paid / Commercial**, **Paid / Patreon** and **Open Source**. The choice is shown on the list and details pages.
+
+To add an option, add a new number to the `GameLicenseType` enum in `digioz.Portal.Bo` and give it a name in `ToDisplayName`. No database change is needed. Do not renumber existing options.
 
 ## Downloads and External Links
 
@@ -66,7 +72,7 @@ The **Games**, **Genres**, **Platforms** and **Reviews** tabs at the top of **Ad
 
 ## Database
 
-The `AddGameListingTables` migration creates the `Game`, `Genre`, `Platform`, `GameGenre`, `GamePlatform`, `GameLink`, `GameImage` and `Review` tables. It also adds some starter genres, platforms and games, a **Games** link in the left menu, and a disabled **Games** plugin record.
+The `AddGameListingTables` migration creates the `Game`, `GameGenre`, `Platform`, `GameGenreMap`, `GamePlatform`, `GameLink`, `GameImage` and `Review` tables. It also adds some starter genres, platforms and games, a **Games** link in the left menu, and a disabled **Games** plugin record.
 
 Deleting a user account deletes that user's reviews. Games the user added are kept.
 
@@ -86,7 +92,7 @@ Once enabled, the left menu link can be hidden or reordered in the admin **Menu*
 | Area | Location |
 |------|----------|
 | Entities and view models | `digioz.Portal.Bo` |
-| Services | `digioz.Portal.Dal/Services` (`GameService`, `GenreService`, `PlatformService`, `ReviewService`) |
+| Services | `digioz.Portal.Dal/Services` (`GameService`, `GameGenreService`, `PlatformService`, `ReviewService`) |
 | Image storage | `digioz.Portal.Web/Services/GameImageStorage.cs` |
 | Public pages | `digioz.Portal.Web/Pages/Games` |
-| Admin pages | `digioz.Portal.Web/Areas/Admin/Pages` (`Game`, `Genre`, `Platform`, `GameReview`) |
+| Admin pages | `digioz.Portal.Web/Areas/Admin/Pages` (`Game`, `GameGenre`, `Platform`, `GameReview`) |

@@ -95,8 +95,8 @@ namespace digioz.Portal.Tests.Unit.Services
             var userHelper = new Mock<IUserHelper>();
             userHelper.Setup(x => x.GetUserIdByEmail("user@example.com")).Returns(userId);
 
-            var genres = new Mock<IGenreService>();
-            genres.Setup(x => x.GetAll()).Returns(new List<Genre>());
+            var genres = new Mock<IGameGenreService>();
+            genres.Setup(x => x.GetAll()).Returns(new List<GameGenre>());
             var platforms = new Mock<IPlatformService>();
             platforms.Setup(x => x.GetAll()).Returns(new List<Platform>());
 

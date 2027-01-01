@@ -1,13 +1,17 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+
 #nullable disable
 
 namespace digioz.Portal.Bo
 {
     public partial class GameGenre
     {
-        public int GameId { get; set; }
-        public int GenreId { get; set; }
+        public int Id { get; set; }
+        [Required]
+        [StringLength(50)]
+        public string Name { get; set; }
 
-        public virtual Game Game { get; set; }
-        public virtual Genre Genre { get; set; }
+        public virtual ICollection<GameGenreMap> GameGenreMaps { get; set; } = new List<GameGenreMap>();
     }
 }

@@ -15,14 +15,14 @@ namespace digioz.Portal.Tests.Unit.Services
     public class GameLookupServiceTests
     {
         private digiozPortalContext _context;
-        private GenreService _genres;
+        private GameGenreService _genres;
         private PlatformService _platforms;
 
         [SetUp]
         public void Setup()
         {
             _context = TestDataHelper.CreateInMemoryContext();
-            _genres = new GenreService(_context);
+            _genres = new GameGenreService(_context);
             _platforms = new PlatformService(_context);
         }
 
@@ -36,7 +36,7 @@ namespace digioz.Portal.Tests.Unit.Services
         [Test]
         public void Genre_NameExists_IgnoresCaseAndTheExcludedRow()
         {
-            var genre = new Genre { Name = " Puzzle " };
+            var genre = new GameGenre { Name = " Puzzle " };
             _genres.Add(genre);
 
             _genres.NameExists("PUZZLE").Should().BeTrue();
@@ -46,16 +46,16 @@ namespace digioz.Portal.Tests.Unit.Services
         [Test]
         public void Genre_Delete_RemovesGameLinks()
         {
-            var genre = new Genre { Name = "Puzzle" };
+            var genre = new GameGenre { Name = "Puzzle" };
             _genres.Add(genre);
-            _context.GameGenres.Add(new GameGenre { GameId = 1, GenreId = genre.Id });
+            _context.GameGenreMaps.Add(new GameGenreMap { GameId = 1, GameGenreId = genre.Id });
             _context.SaveChanges();
             _genres.GetGameCounts()[genre.Id].Should().Be(1);
 
             _genres.Delete(genre.Id).Should().BeTrue();
 
-            _context.Genres.Should().BeEmpty();
             _context.GameGenres.Should().BeEmpty();
+            _context.GameGenreMaps.Should().BeEmpty();
         }
 
         [Test]
