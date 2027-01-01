@@ -1,0 +1,309 @@
+@page "{id:int}"
+@model digioz.Portal.Pages.Games.DetailsModel
+@{
+    ViewData["Title"] = Model.Game.Title;
+    var isAdmin = User.IsInRole("Administrator");
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Games/Index">Games</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Game.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["StatusMessage"] is string status)
+{
+    <div class="alert alert-success" role="status">@status</div>
+}
+
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (!Model.Game.Approved)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2" role="status">
+        <span><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>This game is waiting for approval and is not listed yet.</span>
+        @if (isAdmin)
+        {
+            <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Game.Id">
+                <input type="hidden" name="revision" value="@Model.Game.Revision" />
+                <button type="submit" class="btn btn-success btn-sm">Approve</button>
+            </form>
+        }
+    </div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="row g-0">
+        <div class="col-md-4">
+            @if (!string.IsNullOrEmpty(Model.Game.CoverImageUrl))
+            {
+                <div class="p-3 text-center">
+                    <img src="@Model.Game.CoverImageUrl" alt="Cover of @Model.Game.Title" class="img-fluid rounded" style="max-height: 500px;" />
+                </div>
+            }
+            else
+            {
+                <div class="bg-secondary-subtle rounded-start d-flex align-items-center justify-content-center h-100" style="min-height: 220px;">
+                    <i class="bi bi-controller display-1 text-secondary" aria-hidden="true"></i>
+                </div>
+            }
+        </div>
+        <div class="col-md-8">
+            <div class="card-body d-flex flex-column h-100">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <h1 class="h2 mb-2">@Model.Game.Title</h1>
+                    @if (isAdmin)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm text-nowrap" asp-area="Admin" asp-page="/Game/Edit" asp-route-id="@Model.Game.Id">
+                            <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit Game
+                        </a>
+                    }
+                    else if (Model.IsOwner)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm text-nowrap" asp-page="/Games/Edit" asp-route-id="@Model.Game.Id">
+                            <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit Listing
+                        </a>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    @if (Model.Game.LicenseType != digioz.Portal.Bo.GameLicenseType.NotSpecified)
+                    {
+                        <span class="badge bg-success me-1">@digioz.Portal.Bo.GameLicenseTypeExtensions.ToDisplayName(Model.Game.LicenseType)</span>
+                    }
+                    @foreach (var platform in Model.Game.Platforms)
+                    {
+                        <span class="badge bg-primary me-1">@platform</span>
+                    }
+                    @foreach (var genre in Model.Game.Genres)
+                    {
+                        <span class="badge bg-secondary me-1">@genre</span>
+                    }
+                </div>
+
+                <p class="card-text flex-grow-1 text-break" style="white-space: pre-line;">@Model.Game.Description</p>
+
+                <div class="row border-top pt-3 mt-3 text-center">
+                    <div class="col">
+                        <small class="text-muted d-block">Release Date</small>
+                        <strong>@Model.Game.ReleaseDate.ToString("MMM dd, yyyy")</strong>
+                    </div>
+                    <div class="col border-start">
+                        <small class="text-muted d-block">Average Rating</small>
+                        @if (Model.Game.AverageRating.HasValue)
+                        {
+                            <partial name="_StarRating" model="Model.Game.AverageRating.Value" />
+                            <strong class="d-block">@Model.Game.AverageRating.Value.ToString("0.0") / 5</strong>
+                        }
+                        else
+                        {
+                            <strong>No ratings yet</strong>
+                        }
+                    </div>
+                    <div class="col border-start">
+                        <small class="text-muted d-block">Total Reviews</small>
+                        <strong>@Model.Game.ReviewCount</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Game.Downloads.Any() || Model.Game.ExternalLinks.Any())
+{
+    <div class="row">
+        @if (Model.Game.Downloads.Any())
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header"><h2 class="h5 card-title mb-0">Downloads</h2></div>
+                    <div class="list-group list-group-flush">
+                        @foreach (var link in Model.Game.Downloads)
+                        {
+                            <a class="list-group-item list-group-item-action text-break" href="@link.Url" target="_blank" rel="noopener noreferrer nofollow">
+                                <i class="bi bi-download me-2" aria-hidden="true"></i><strong>@(link.Label ?? "Download")</strong>
+                                <small class="text-muted d-block">@link.Url</small>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        @if (Model.Game.ExternalLinks.Any())
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header"><h2 class="h5 card-title mb-0">Links</h2></div>
+                    <div class="list-group list-group-flush">
+                        @foreach (var link in Model.Game.ExternalLinks)
+                        {
+                            <a class="list-group-item list-group-item-action text-break" href="@link.Url" target="_blank" rel="noopener noreferrer nofollow">
+                                <i class="bi bi-box-arrow-up-right me-2" aria-hidden="true"></i><strong>@(link.Label ?? new Uri(link.Url).Host)</strong>
+                                <small class="text-muted d-block">@link.Url</small>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (Model.Game.Images.Any())
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><h2 class="h5 card-title mb-0">Preview Images</h2></div>
+        <div class="card-body">
+            <div class="row row-cols-2 row-cols-md-4 g-3">
+                @for (var i = 0; i < Model.Game.Images.Count; i++)
+                {
+                    <div class="col">
+                        <a href="@Model.Game.Images[i].ImageUrl" target="_blank" rel="noopener">
+                            <img src="@Model.Game.Images[i].ImageUrl" alt="Preview @(i + 1) of @Model.Game.Title" loading="lazy"
+                                 class="img-thumbnail w-100" style="aspect-ratio: 16 / 9; object-fit: contain;" />
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row">
+    @if (Model.Game.Approved)
+    {
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h2 class="h5 card-title mb-0">@(Model.UserReview == null ? "Leave a Review" : "Your Review")</h2>
+            </div>
+            <div class="card-body">
+                @if (isAuthenticated)
+                {
+                    <form method="post" asp-page-handler="Review" asp-route-id="@Model.Game.Id">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="mb-3">
+                            <label asp-for="ReviewInput.Rating" class="form-label">Rating (1 to 5 stars)</label>
+                            <select asp-for="ReviewInput.Rating" class="form-select">
+                                <option value="">Choose a rating...</option>
+                                <option value="5">&#9733;&#9733;&#9733;&#9733;&#9733; (5 - Excellent)</option>
+                                <option value="4">&#9733;&#9733;&#9733;&#9733; (4 - Good)</option>
+                                <option value="3">&#9733;&#9733;&#9733; (3 - Average)</option>
+                                <option value="2">&#9733;&#9733; (2 - Poor)</option>
+                                <option value="1">&#9733; (1 - Terrible)</option>
+                            </select>
+                            <span asp-validation-for="ReviewInput.Rating" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="ReviewInput.Comment" class="form-label"></label>
+                            <textarea asp-for="ReviewInput.Comment" class="form-control" rows="4" maxlength="2000" placeholder="What did you think of the gameplay, story and performance?"></textarea>
+                            <span asp-validation-for="ReviewInput.Comment" class="text-danger"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">@(Model.UserReview == null ? "Submit Review" : "Update Review")</button>
+                    </form>
+                    @if (Model.UserReview != null)
+                    {
+                        <form method="post" asp-page-handler="DeleteReview" asp-route-id="@Model.Game.Id" class="mt-2" data-confirm="Delete your review?">
+                            <input type="hidden" name="reviewId" value="@Model.UserReview.Id" />
+                            <button type="submit" class="btn btn-outline-danger w-100">Delete Review</button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-info mb-0">
+                        Please <a class="alert-link" asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Page("/Games/Details", new { id = Model.Game.Id })">sign in</a> to review this game.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    }
+
+    <div class="col-lg-7" id="reviews">
+        <h2 class="h4 mb-3">Community Reviews</h2>
+        <div class="d-flex flex-column gap-3">
+            @foreach (var review in Model.Reviews)
+            {
+                var isOwn = review.UserId == Model.CurrentUserId;
+                <article class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0" style="width: 36px; height: 36px;" aria-hidden="true">
+                                    <strong>@review.ReviewerName[..1].ToUpper()</strong>
+                                </div>
+                                <div>
+                                    <h3 class="h6 mb-0">
+                                        @review.ReviewerName
+                                        @if (isOwn)
+                                        {
+                                            <span class="badge bg-info text-dark">You</span>
+                                        }
+                                    </h3>
+                                    <small class="text-muted">
+                                        Reviewed on @review.CreatedAt.ToString("MMM d, yyyy")
+                                        @if (review.UpdatedAt.HasValue)
+                                        {
+                                            <text>(edited)</text>
+                                        }
+                                    </small>
+                                </div>
+                            </div>
+                            <partial name="_StarRating" model="(double)review.Rating" />
+                        </div>
+                        <p class="card-text mb-0 text-break" style="white-space: pre-line;">@review.Comment</p>
+                        @if (isAdmin && !isOwn)
+                        {
+                            <form method="post" asp-page-handler="DeleteReview" asp-route-id="@Model.Game.Id" asp-route-reviewPage="@Model.ReviewPage" class="text-end mt-2" data-confirm="Remove this review?">
+                                <input type="hidden" name="reviewId" value="@review.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash me-1" aria-hidden="true"></i>Remove
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
+            @if (!Model.Reviews.Any())
+            {
+                <p class="text-muted">No reviews yet. Be the first to share your thoughts.</p>
+            }
+        </div>
+        @if (Model.ReviewPageCount > 1)
+        {
+            <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Review pages">
+                <div>
+                    @if (Model.ReviewPage > 1)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" asp-page="/Games/Details" asp-route-id="@Model.Game.Id" asp-route-reviewPage="@(Model.ReviewPage - 1)" asp-fragment="reviews">Newer</a>
+                    }
+                </div>
+                <small class="text-muted">Page @Model.ReviewPage of @Model.ReviewPageCount</small>
+                <div>
+                    @if (Model.ReviewPage < Model.ReviewPageCount)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" asp-page="/Games/Details" asp-route-id="@Model.Game.Id" asp-route-reviewPage="@(Model.ReviewPage + 1)" asp-fragment="reviews">Older</a>
+                    }
+                </div>
+            </nav>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                if (!confirm(form.dataset.confirm)) e.preventDefault();
+            });
+        });
+    </script>
+}

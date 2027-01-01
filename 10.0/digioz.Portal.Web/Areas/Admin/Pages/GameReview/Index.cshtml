@@ -1,0 +1,88 @@
+@page
+@model digioz.Portal.Web.Areas.Admin.Pages.GameReview.IndexModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper *, LazZiya.TagHelpers
+@{
+    ViewBag.Title = "Game Reviews";
+    Layout = "/Areas/Admin/Pages/Shared/_LayoutAdmin.cshtml";
+}
+
+@if (TempData["StatusMessage"] is string status)
+{
+    <div class="alert alert-success" role="status">@status</div>
+}
+
+<partial name="_GameAdminTabs" />
+
+<div class="card shadow-sm">
+    <div class="card-header">Game Reviews</div>
+    <div class="card-body">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label for="searchQuery" class="visually-hidden">Search by game title or review text</label>
+                <input type="search" id="searchQuery" name="SearchQuery" class="form-control" placeholder="Search by game title or review text..." value="@Model.SearchQuery" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary" aria-label="Search"><i class="bi bi-search"></i></button>
+                <a asp-area="Admin" asp-page="/GameReview/Index" class="btn btn-outline-secondary" aria-label="Clear search"><i class="bi bi-x-circle"></i></a>
+            </div>
+        </form>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Game</th>
+                        <th>Reviewer</th>
+                        <th class="text-center">Rating</th>
+                        <th>Review</th>
+                        <th>Date</th>
+                        <th class="text-end" style="width:80px">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td><a asp-area="" asp-page="/Games/Details" asp-route-id="@item.GameId">@item.GameTitle</a></td>
+                            <td>@item.ReviewerName</td>
+                            <td class="text-center">@item.Rating</td>
+                            <td class="text-break" style="white-space: pre-line;">@item.Comment</td>
+                            <td class="text-nowrap">@((item.UpdatedAt ?? item.CreatedAt).ToString("MMM d, yyyy"))</td>
+                            <td class="text-end">
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" data-confirm="Remove this review?">
+                                    <input type="hidden" name="SearchQuery" value="@Model.SearchQuery" />
+                                    <input type="hidden" name="PageNumber" value="@Model.PageNumber" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger px-1 py-0 fs-6" title="Remove" aria-label="Remove review by @item.ReviewerName"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-4">No reviews found.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <small class="text-muted">Page @Model.PageNumber of @Model.TotalPages (@Model.TotalCount total)</small>
+        <paging total-records="@Model.TotalCount"
+                page-no="@Model.PageNumber"
+                page-size="@Model.PageSize"
+                show-prev-next="true"
+                show-first-last="true"
+                query-string-key-page-no="pageNumber"
+                class="pagination mb-0"></paging>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                if (!confirm(form.dataset.confirm)) e.preventDefault();
+            });
+        });
+    </script>
+}

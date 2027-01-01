@@ -1,0 +1,11 @@
+@model double
+@{
+    var rounded = Math.Round(Model * 2, MidpointRounding.AwayFromZero) / 2;
+}
+<span class="text-warning text-nowrap" role="img" aria-label="Rated @Model.ToString("0.#") out of 5 stars">
+    @for (var star = 1; star <= digioz.Portal.Bo.Review.MaxRating; star++)
+    {
+        var icon = star <= rounded ? "bi-star-fill" : star - 0.5 == rounded ? "bi-star-half" : "bi-star";
+        <i class="bi @icon" aria-hidden="true"></i>
+    }
+</span>

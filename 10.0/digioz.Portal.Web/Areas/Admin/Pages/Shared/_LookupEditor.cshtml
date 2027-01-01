@@ -1,0 +1,72 @@
+@model digioz.Portal.Web.Areas.Admin.Pages.LookupPageModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@if (TempData["StatusMessage"] is string status)
+{
+    <div class="alert alert-success" role="status">@status</div>
+}
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<partial name="_GameAdminTabs" />
+
+<div class="card shadow-sm">
+    <div class="card-header">@(Model.EntityName)s</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="Add" class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label for="newName" class="visually-hidden">New @Model.EntityName.ToLower() name</label>
+                <input id="newName" name="name" class="form-control" required maxlength="@digioz.Portal.Web.Areas.Admin.Pages.LookupPageModel.MaxNameLength" placeholder="New @Model.EntityName.ToLower() name" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Add @Model.EntityName</button>
+            </div>
+        </form>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th class="text-center" style="width:100px">Games</th>
+                        <th class="text-end" style="width:80px">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <form method="post" asp-page-handler="Rename" class="d-flex gap-2">
+                                    <input type="hidden" name="id" value="@row.Id" />
+                                    <input name="name" value="@row.Name" class="form-control form-control-sm" required maxlength="@digioz.Portal.Web.Areas.Admin.Pages.LookupPageModel.MaxNameLength" aria-label="Name of @row.Name" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Rename</button>
+                                </form>
+                            </td>
+                            <td class="text-center">@row.GameCount</td>
+                            <td class="text-end">
+                                <form method="post" asp-page-handler="Delete" data-confirm="Delete '@row.Name'? It will be removed from @row.GameCount game(s).">
+                                    <input type="hidden" name="id" value="@row.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger px-1 py-0 fs-6" title="Delete" aria-label="Delete @row.Name"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Rows.Any())
+                    {
+                        <tr><td colspan="3" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (!confirm(form.dataset.confirm)) e.preventDefault();
+        });
+    });
+</script>
