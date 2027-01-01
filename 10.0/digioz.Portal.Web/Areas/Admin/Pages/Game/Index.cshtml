@@ -1,0 +1,135 @@
+@page
+@model digioz.Portal.Web.Areas.Admin.Pages.Game.IndexModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper *, LazZiya.TagHelpers
+@{
+    ViewBag.Title = "Games";
+    Layout = "/Areas/Admin/Pages/Shared/_LayoutAdmin.cshtml";
+}
+
+@if (TempData["StatusMessage"] is string status)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="status">
+        @status
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @error
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<partial name="_GameAdminTabs" />
+
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>Games</span>
+        <a class="btn btn-sm btn-primary" asp-area="Admin" asp-page="/Game/Add">Add Game</a>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label for="searchQuery" class="visually-hidden">Search by title</label>
+                <input type="search" id="searchQuery" name="SearchQuery" class="form-control" placeholder="Search by title..." value="@Model.SearchQuery" />
+            </div>
+            <div class="col-auto">
+                @if (Model.PendingOnly)
+                {
+                    <input type="hidden" name="PendingOnly" value="true" />
+                }
+                <button type="submit" class="btn btn-primary" aria-label="Search"><i class="bi bi-search"></i></button>
+                <a asp-area="Admin" asp-page="/Game/Index" class="btn btn-outline-secondary" aria-label="Clear search"><i class="bi bi-x-circle"></i></a>
+            </div>
+            <div class="col-auto ms-md-auto">
+                @if (Model.PendingOnly)
+                {
+                    <a class="btn btn-outline-secondary" asp-area="Admin" asp-page="/Game/Index">Show all</a>
+                }
+                else
+                {
+                    <a class="btn @(Model.PendingCount > 0 ? "btn-warning" : "btn-outline-secondary")" asp-area="Admin" asp-page="/Game/Index" asp-route-pendingOnly="true">Pending approval (@Model.PendingCount)</a>
+                }
+            </div>
+        </form>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:60px">Cover</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Released</th>
+                        <th>Genres</th>
+                        <th>Platforms</th>
+                        <th class="text-center">Rating</th>
+                        <th class="text-end" style="width:150px">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.CoverImageUrl))
+                                {
+                                    <img src="@item.CoverImageUrl" alt="" style="width:40px;height:56px;object-fit:contain;" />
+                                }
+                                else
+                                {
+                                    <i class="bi bi-controller fs-4 text-muted" aria-hidden="true"></i>
+                                }
+                            </td>
+                            <td>@item.Title</td>
+                            <td>
+                                @if (item.Approved)
+                                {
+                                    <span class="badge bg-success">Approved</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">@item.ReleaseDate.ToString("MMM d, yyyy")</td>
+                            <td>@string.Join(", ", item.Genres)</td>
+                            <td>@string.Join(", ", item.Platforms)</td>
+                            <td class="text-center text-nowrap">
+                                @(item.AverageRating?.ToString("0.0") ?? "-") <small class="text-muted">(@item.ReviewCount)</small>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (!item.Approved)
+                                {
+                                    <form method="post" asp-page-handler="Approve" asp-route-id="@item.Id" asp-route-pendingOnly="@Model.PendingOnly" class="d-inline">
+                                        <input type="hidden" name="revision" value="@item.Revision" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success px-1 py-0 fs-6" title="Approve" aria-label="Approve @item.Title"><i class="bi bi-check-lg"></i></button>
+                                    </form>
+                                }
+                                <a class="btn btn-sm btn-outline-secondary px-1 py-0 fs-6" asp-area="" asp-page="/Games/Details" asp-route-id="@item.Id" title="View" aria-label="View @item.Title"><i class="bi bi-eye"></i></a>
+                                <a class="btn btn-sm btn-outline-primary px-1 py-0 fs-6" asp-area="Admin" asp-page="/Game/Edit" asp-route-id="@item.Id" title="Edit" aria-label="Edit @item.Title"><i class="bi bi-pencil"></i></a>
+                                <a class="btn btn-sm btn-outline-danger px-1 py-0 fs-6" asp-area="Admin" asp-page="/Game/Delete" asp-route-id="@item.Id" title="Delete" aria-label="Delete @item.Title"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">No games found.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <small class="text-muted">Page @Model.PageNumber of @Model.TotalPages (@Model.TotalCount total)</small>
+        <paging total-records="@Model.TotalCount"
+                page-no="@Model.PageNumber"
+                page-size="@Model.PageSize"
+                show-prev-next="true"
+                show-first-last="true"
+                query-string-key-page-no="pageNumber"
+                class="pagination mb-0"></paging>
+    </div>
+</div>

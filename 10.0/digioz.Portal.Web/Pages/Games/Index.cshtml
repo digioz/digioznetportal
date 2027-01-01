@@ -1,0 +1,142 @@
+@page
+@model digioz.Portal.Pages.Games.IndexModel
+@addTagHelper *, LazZiya.TagHelpers
+@{
+    ViewData["Title"] = "Games";
+}
+
+<div class="card bg-light mb-5">
+    <div class="card-header bg-primary text-white">Games</div>
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h1 class="h3 mb-1"><i class="bi bi-controller me-2" aria-hidden="true"></i>Game Library</h1>
+                <p class="text-muted mb-0">Browse and discover games across all platforms</p>
+            </div>
+            @if (User.IsInRole("Administrator"))
+            {
+                <a class="btn btn-primary" asp-area="Admin" asp-page="/Game/Add">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add New Game
+                </a>
+            }
+            else if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="btn btn-primary" asp-page="/Games/Submit">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Submit a Game
+                </a>
+            }
+        </div>
+
+        <form method="get" class="row g-2 mb-4" role="search">
+            <div class="col-md-4">
+                <label for="search" class="visually-hidden">Search by title</label>
+                <input type="search" id="search" name="search" value="@Model.Search" maxlength="150" class="form-control" placeholder="Search by title..." />
+            </div>
+            <div class="col-md-3">
+                <label for="genre" class="visually-hidden">Genre</label>
+                <select id="genre" name="genre" class="form-select">
+                    <option value="">All Genres</option>
+                    @foreach (var option in Model.GenreOptions)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == Model.GenreId?.ToString())">@option.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="platform" class="visually-hidden">Platform</label>
+                <select id="platform" name="platform" class="form-select">
+                    <option value="">All Platforms</option>
+                    @foreach (var option in Model.PlatformOptions)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == Model.PlatformId?.ToString())">@option.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-fill">Filter</button>
+                @if (Model.IsFiltered)
+                {
+                    <a asp-page="/Games/Index" class="btn btn-outline-secondary" title="Clear filters" aria-label="Clear filters"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
+                }
+            </div>
+        </form>
+
+        @if (Model.Games.Any())
+        {
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 mb-4">
+                @foreach (var game in Model.Games)
+                {
+                    <div class="col">
+                        <div class="card h-100 shadow-sm">
+                            <a asp-page="/Games/Details" asp-route-id="@game.Id" tabindex="-1" aria-hidden="true">
+                                @if (!string.IsNullOrEmpty(game.CoverImageUrl))
+                                {
+                                    <img src="@game.CoverImageUrl" alt="" loading="lazy" class="card-img-top bg-body-secondary" style="height: 220px; object-fit: contain;" />
+                                }
+                                else
+                                {
+                                    <div class="card-img-top bg-secondary-subtle d-flex align-items-center justify-content-center" style="height: 220px;">
+                                        <i class="bi bi-controller display-4 text-secondary"></i>
+                                    </div>
+                                }
+                            </a>
+                            <div class="card-body d-flex flex-column">
+                                <h2 class="h5 card-title text-truncate" title="@game.Title">@game.Title</h2>
+                                <div class="mb-2">
+                                    @if (game.LicenseType != digioz.Portal.Bo.GameLicenseType.NotSpecified)
+                                    {
+                                        <span class="badge bg-success me-1">@digioz.Portal.Bo.GameLicenseTypeExtensions.ToDisplayName(game.LicenseType)</span>
+                                    }
+                                    @foreach (var genre in game.Genres)
+                                    {
+                                        <span class="badge bg-secondary me-1">@genre</span>
+                                    }
+                                </div>
+                                <p class="small text-muted mb-2">@string.Join(", ", game.Platforms)</p>
+                                <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                                    <span>
+                                        @if (game.AverageRating.HasValue)
+                                        {
+                                            <partial name="_StarRating" model="game.AverageRating.Value" />
+                                            <small class="ms-1"><strong>@game.AverageRating.Value.ToString("0.0")</strong> <span class="text-muted">(@game.ReviewCount)</span></small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">No ratings yet</small>
+                                        }
+                                    </span>
+                                    <small class="text-muted">@game.ReleaseDate.Year</small>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent border-top-0 pt-0">
+                                <a asp-page="/Games/Details" asp-route-id="@game.Id" class="btn btn-sm btn-outline-secondary w-100">
+                                    View Details<span class="visually-hidden"> for @game.Title</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav aria-label="Game list pages" class="d-flex justify-content-center">
+                    <paging total-records="@Model.TotalCount"
+                            page-no="@Model.PageNumber"
+                            page-size="@Model.PageSize"
+                            show-prev-next="true"
+                            show-first-last="true"
+                            query-string-key-page-no="pageNumber"
+                            class="pagination mb-0"></paging>
+                </nav>
+            }
+            <p class="text-center text-muted small mt-2 mb-0">Page @Model.PageNumber of @Model.TotalPages (@Model.TotalCount games)</p>
+        }
+        else
+        {
+            <div class="alert alert-info text-center mb-0" role="status">
+                @(Model.IsFiltered ? "No games match your search." : "No games have been added yet.")
+            </div>
+        }
+    </div>
+</div>

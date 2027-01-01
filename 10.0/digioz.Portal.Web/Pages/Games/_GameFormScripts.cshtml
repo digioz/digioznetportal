@@ -1,0 +1,60 @@
+@using digioz.Portal.Web.Services
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<partial name="_ValidationScriptsPartial" />
+<script>
+    (function () {
+        const cover = document.getElementById('CoverImageFile');
+        const previews = document.getElementById('PreviewImageFiles');
+        const maxFileBytes = @GameImageStorage.MaxFileSizeBytes;
+        const maxUploadBytes = @GameImageStorage.MaxUploadBytes;
+
+        function check() {
+            const removed = document.querySelectorAll('input[name="RemoveImageIds"]:checked').length;
+            const maxFiles = Number(previews.dataset.maxFiles) + removed;
+            const all = [...cover.files, ...previews.files];
+            const total = all.reduce((sum, f) => sum + f.size, 0);
+
+            let error = '';
+            if (all.some(f => f.size > maxFileBytes)) error = 'Each image must be 5 MB or smaller.';
+            else if (total > maxUploadBytes) error = 'The images selected together must be 25 MB or smaller.';
+            else if (previews.files.length > maxFiles) error = 'You can add ' + maxFiles + ' more preview image(s).';
+
+            cover.setCustomValidity('');
+            previews.setCustomValidity('');
+            const target = [...cover.files].some(f => f.size > maxFileBytes) ? cover : previews;
+            target.setCustomValidity(error);
+            return target;
+        }
+
+        [cover, previews].forEach(input => input.addEventListener('change', () => check().reportValidity()));
+        document.querySelectorAll('input[name="RemoveImageIds"]').forEach(box => box.addEventListener('change', check));
+
+        document.querySelectorAll('[data-link-list]').forEach(function (list) {
+            const rows = list.querySelector('[data-link-rows]');
+            const add = list.querySelector('[data-link-add]');
+
+            // Model binding needs consecutive indexes, so names are rebuilt after every change.
+            function renumber() {
+                rows.querySelectorAll('[data-link-row]').forEach(function (row, i) {
+                    row.querySelectorAll('[data-field]').forEach(function (input) {
+                        input.name = list.dataset.linkList + '[' + i + '].' + input.dataset.field;
+                    });
+                });
+                add.disabled = rows.children.length >= Number(list.dataset.max);
+            }
+
+            add.addEventListener('click', function () {
+                rows.appendChild(list.querySelector('template').content.cloneNode(true));
+                renumber();
+                rows.lastElementChild.querySelector('input').focus();
+            });
+            rows.addEventListener('click', function (e) {
+                const button = e.target.closest('[data-link-remove]');
+                if (!button) return;
+                button.closest('[data-link-row]').remove();
+                renumber();
+            });
+            renumber();
+        });
+    })();
+</script>

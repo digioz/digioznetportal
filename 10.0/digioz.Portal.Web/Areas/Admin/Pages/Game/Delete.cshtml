@@ -1,0 +1,26 @@
+@page "{id:int}"
+@model digioz.Portal.Web.Areas.Admin.Pages.Game.DeleteModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewBag.Title = "Delete Game";
+    Layout = "/Areas/Admin/Pages/Shared/_LayoutAdmin.cshtml";
+}
+
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Delete Game</span>
+        <a class="btn btn-sm btn-outline-secondary" asp-area="Admin" asp-page="/Game/Index">Back</a>
+    </div>
+    <div class="card-body">
+        <form method="post">
+            <p>
+                Are you sure you want to delete the game '<strong>@Model.Item!.Title</strong>'?
+                Its @Model.Item.ReviewCount review(s) will also be deleted.
+            </p>
+            <div class="d-flex justify-content-end gap-2">
+                <a class="btn btn-outline-secondary" asp-area="Admin" asp-page="/Game/Index">Cancel</a>
+                <button type="submit" class="btn btn-danger">Delete</button>
+            </div>
+        </form>
+    </div>
+</div>

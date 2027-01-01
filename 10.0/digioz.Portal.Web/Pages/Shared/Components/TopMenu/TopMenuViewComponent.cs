@@ -6,10 +6,11 @@ using System.Linq;
 
 namespace digioz.Portal.Web.Pages.Shared.Components.TopMenu
 {
-    public class TopMenuViewComponent(IMenuService menuService, IMemoryCache cache) : ViewComponent
+    public class TopMenuViewComponent(IMenuService menuService, IMemoryCache cache, IPluginService pluginService) : ViewComponent
     {
         private readonly IMenuService _menuService = menuService;
         private readonly IMemoryCache _cache = cache;
+        private readonly IPluginService _pluginService = pluginService;
         private const string CacheKey = "TopMenu";
 
         public Task<IViewComponentResult> InvokeAsync()
@@ -21,6 +22,13 @@ namespace digioz.Portal.Web.Pages.Shared.Components.TopMenu
                     .OrderBy(x => x.SortOrder)
                     .ToList();
                 _cache.Set(CacheKey, topMenu, new MemoryCacheEntryOptions { SlidingExpiration = TimeSpan.FromMinutes(15) });
+            }
+
+            if (_pluginService.GetByName(digioz.Portal.Bo.Game.PluginName)?.IsEnabled != true)
+            {
+                topMenu = topMenu
+                    .Where(x => !string.Equals(x.Controller, "Games", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
             }
             return Task.FromResult<IViewComponentResult>(View(topMenu));
         }

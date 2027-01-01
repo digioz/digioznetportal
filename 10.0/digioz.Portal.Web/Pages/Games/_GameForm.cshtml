@@ -1,0 +1,108 @@
+@using digioz.Portal.Bo
+@using digioz.Portal.Pages.Games
+@using digioz.Portal.Web.Services
+@model GameFormPageModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    void LinkFields(string name, List<GameLinkInput> links, string legend, string hint, string labelPlaceholder, string addText)
+    {
+        var rows = links.Count > 0 ? links : new List<GameLinkInput> { new() };
+        <fieldset class="col-12" data-link-list="@name" data-max="@GameLink.MaxLinksPerType">
+            <legend class="fs-6 mb-1">@legend</legend>
+            <div class="form-text mt-0 mb-2">@hint</div>
+            <div data-link-rows>
+                @for (var i = 0; i < rows.Count; i++)
+                {
+                    <div class="row g-2 mb-2" data-link-row>
+                        <div class="col-md-4">
+                            <input class="form-control" name="@(name)[@i].Label" data-field="Label" value="@rows[i].Label"
+                                   maxlength="@GameLink.MaxLabelLength" placeholder="@labelPlaceholder" aria-label="@legend label" />
+                            @Html.ValidationMessage($"{name}[{i}].Label", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col">
+                            <input type="url" class="form-control" name="@(name)[@i].Url" data-field="Url" value="@rows[i].Url"
+                                   maxlength="@GameLink.MaxUrlLength" placeholder="https://" aria-label="@legend address" />
+                            @Html.ValidationMessage($"{name}[{i}].Url", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-auto">
+                            <button type="button" class="btn btn-outline-danger" data-link-remove aria-label="Remove link">&times;</button>
+                        </div>
+                    </div>
+                }
+            </div>
+            <template>
+                <div class="row g-2 mb-2" data-link-row>
+                    <div class="col-md-4">
+                        <input class="form-control" data-field="Label" maxlength="@GameLink.MaxLabelLength" placeholder="@labelPlaceholder" aria-label="@legend label" />
+                    </div>
+                    <div class="col">
+                        <input type="url" class="form-control" data-field="Url" maxlength="@GameLink.MaxUrlLength" placeholder="https://" aria-label="@legend address" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-outline-danger" data-link-remove aria-label="Remove link">&times;</button>
+                    </div>
+                </div>
+            </template>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-link-add>@addText</button>
+            @Html.ValidationMessage(name, new { @class = "text-danger d-block" })
+        </fieldset>
+    }
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+    <div class="col-12">
+        <label asp-for="Input.Title" class="form-label"></label>
+        <input asp-for="Input.Title" class="form-control" />
+        <span asp-validation-for="Input.Title" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Input.ReleaseDate" class="form-label"></label>
+        <input asp-for="Input.ReleaseDate" class="form-control" />
+        <span asp-validation-for="Input.ReleaseDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Input.LicenseType" class="form-label"></label>
+        <select asp-for="Input.LicenseType" class="form-select">
+            @foreach (var type in Enum.GetValues<GameLicenseType>())
+            {
+                <option value="@type">@type.ToDisplayName()</option>
+            }
+        </select>
+        <span asp-validation-for="Input.LicenseType" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="CoverImageFile" class="form-label">Cover image</label>
+        <input asp-for="CoverImageFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp"
+               aria-describedby="coverHelp" />
+        <div id="coverHelp" class="form-text">JPG, PNG or WebP, up to 5 MB.</div>
+        <span asp-validation-for="CoverImageFile" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Input.GenreIds" class="form-label"></label>
+        <select asp-for="Input.GenreIds" asp-items="Model.GenreOptions" class="form-select" size="8"></select>
+        <div class="form-text">Hold Ctrl / Cmd to select multiple.</div>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Input.PlatformIds" class="form-label"></label>
+        <select asp-for="Input.PlatformIds" asp-items="Model.PlatformOptions" class="form-select" size="8"></select>
+        <div class="form-text">Hold Ctrl / Cmd to select multiple.</div>
+    </div>
+    <div class="col-12">
+        <label asp-for="Input.Description" class="form-label"></label>
+        <textarea asp-for="Input.Description" class="form-control" rows="8"></textarea>
+        <span asp-validation-for="Input.Description" class="text-danger"></span>
+    </div>
+    @{
+        LinkFields("Input.Downloads", Model.Input.Downloads, "Download links", "Label each download, for example Windows or Mac.", "Windows", "Add download link");
+        LinkFields("Input.ExternalLinks", Model.Input.ExternalLinks, "External links", "Other sites about the game. The label is optional.", "Official website", "Add external link");
+    }
+    <div class="col-12">
+        <label for="PreviewImageFiles" class="form-label">Preview images</label>
+        @* No asp-for: it would mark this optional list as required in the browser. *@
+        <input type="file" id="PreviewImageFiles" name="PreviewImageFiles" multiple class="form-control" accept=".jpg,.jpeg,.png,.webp"
+               aria-describedby="previewHelp" data-max-files="@(GameImage.MaxImagesPerGame - Model.CurrentImages.Count)" />
+        <div id="previewHelp" class="form-text">Hold Ctrl / Cmd or Shift to select several at once. Up to @GameImage.MaxImagesPerGame images per game, 5 MB each and 25 MB per upload.</div>
+        <span asp-validation-for="PreviewImageFiles" class="text-danger"></span>
+    </div>
+</div>

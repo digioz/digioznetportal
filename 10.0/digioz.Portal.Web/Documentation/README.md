@@ -23,6 +23,12 @@ Welcome to the DigiOz Portal Web documentation. This folder contains comprehensi
   - Configuration checklist
   - Debugging tips and error message reference
 
+#### Game Library
+- **[GameListingReadMe.md](GameListingReadMe.md)** - Game listing, search and reviews
+  - Public and admin pages
+  - Review and cover image rules
+  - Database migration and deployment steps
+
 #### ?? Email & Notifications
 - **[EmailProviderReadMe.md](EmailProviderReadMe.md)** - Complete email provider documentation
   - Supported providers: SMTP, SendGrid, Mailgun, Azure Communication Services
